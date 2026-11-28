@@ -30,7 +30,7 @@ const metadata = defineMetadata<
     </template>
 
     <template #default="{ fieldMetadata, fieldContext: { label }, required }">
-      <FormField :input-id="fieldMetadata.path" :dataTestid="fieldMetadata.path" :label :required>
+      <FormField :inputId="fieldMetadata.path" :dataTestid="fieldMetadata.path" :label :required>
         <slot />
       </FormField>
     </template>

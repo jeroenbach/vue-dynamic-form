@@ -13,15 +13,15 @@ export interface Props {
   maxLength?: number
 }
 
-const props = defineProps<Props>();
+const { value, maxLength } = defineProps<Props>();
 
 defineEmits<{
   input: [event: Event]
   blur: [event: FocusEvent]
 }>();
 
-const charCount = computed(() => props.value?.length ?? 0);
-const isOverLimit = computed(() => props.maxLength !== undefined && charCount.value > props.maxLength);
+const charCount = computed(() => value?.length ?? 0);
+const isOverLimit = computed(() => maxLength !== undefined && charCount.value > maxLength);
 </script>
 
 <template>

@@ -64,7 +64,7 @@ function toBranchShapes(choice: Metadata['choice']): SplitPaymentBranchShape[] {
         class="md:col-span-2"
         :label
         :description="fieldMetadata.description"
-        :error-message="errorMessage.value"
+        :errorMessage="errorMessage.value"
         :dataTestid="fieldMetadata.path"
         :options="toChoiceOptions(fieldMetadata.choice)"
         :addChoiceOccurrence

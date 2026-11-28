@@ -25,20 +25,22 @@ interface Props {
   colStart?: Responsive<GridColumnCount>
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  title: '',
-  placeholderTitle: 'New item',
-  canRemove: true,
-  removeButtonText: 'Remove',
-  removeAriaLabel: 'Remove item {number}',
-});
+const {
+  index,
+  displayNumber,
+  title = '',
+  placeholderTitle = 'New item',
+  canRemove = true,
+  removeButtonText = 'Remove',
+  removeAriaLabel = 'Remove item {number}',
+} = defineProps<Props>();
 
 defineEmits<{
   remove: []
 }>();
 
 const removeLabel = computed(() =>
-  props.removeAriaLabel.replace('{number}', String(props.displayNumber ?? props.index + 1)));
+  removeAriaLabel.replace('{number}', String(displayNumber ?? index + 1)));
 </script>
 
 <template>

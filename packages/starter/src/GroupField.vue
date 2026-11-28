@@ -27,10 +27,7 @@ export interface Props {
   colStart?: Responsive<GridColumnCount>
 }
 
-withDefaults(defineProps<Props>(), {
-  addButtonText: 'Add',
-  removeButtonText: 'Remove',
-});
+const { addButtonText = 'Add', removeButtonText = 'Remove' } = defineProps<Props>();
 
 defineEmits<{
   add: []
@@ -48,7 +45,7 @@ defineEmits<{
       <div class="sft-group-heading">
         <span class="sft-choice-group-title">
           {{ label }}
-          <OptionalRequiredTag v-if="showRequiredOrOptional === 'optional'" :required :show-required-or-optional :optionalText />
+          <OptionalRequiredTag v-if="showRequiredOrOptional === 'optional'" :required :showRequiredOrOptional :optionalText />
         </span>
         <p v-if="description" class="sft-field-desc">
           {{ description }}

@@ -114,6 +114,6 @@ function correctMetadataAndSetDefaults(
     v-for="fieldMetadata in metadataWithDefaults"
     :key="fieldMetadata.name"
     :template="typedTemplate"
-    :field-metadata="(fieldMetadata as InternalFieldMetadata<FieldMetadata>)"
+    :fieldMetadata="(fieldMetadata as InternalFieldMetadata<FieldMetadata>)"
   />
 </template>

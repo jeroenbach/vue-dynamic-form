@@ -24,11 +24,7 @@ export interface Props {
   colStart?: Responsive<GridColumnCount>
 }
 
-withDefaults(defineProps<Props>(), {
-  itemsName: 'item',
-  itemsNamePlural: 'items',
-  addButtonText: 'Add another',
-});
+const { itemsName = 'item', itemsNamePlural = 'items', addButtonText = 'Add another' } = defineProps<Props>();
 
 defineEmits<{
   add: []

@@ -19,13 +19,13 @@ export interface Props {
   canRemove?: boolean
 }
 
-const props = defineProps<Props>();
+const { path, rulesPath, branchKey, label } = defineProps<Props>();
 
 defineEmits<{
   remove: []
 }>();
 
-const kindLabel = computed(() => toValue(props.label) ?? props.branchKey);
+const kindLabel = computed(() => toValue(label) ?? branchKey);
 
 const { values, setFieldValue } = useFormContext();
 
@@ -33,8 +33,8 @@ const { values, setFieldValue } = useFormContext();
 // rather than from branchKey + a locally-tracked index, since this row only ever knows its own
 // rendered position within its branch array via the path the engine already gave it.
 const myKey = computed(() => {
-  const match = props.path.match(/([^.[\]]+)\[(\d+)\]$/);
-  return match ? `${match[1]}[${match[2]}]` : props.path;
+  const match = path.match(/([^.[\]]+)\[(\d+)\]$/);
+  return match ? `${match[1]}[${match[2]}]` : path;
 });
 
 // #region reorder-plan
@@ -65,7 +65,7 @@ function applySwap(swap: ReturnType<typeof planReorderSwap>) {
   if (!swap)
     return;
   for (const write of swap)
-    setFieldValue(`${props.rulesPath}.${write.key}.order`, write.order, false);
+    setFieldValue(`${rulesPath}.${write.key}.order`, write.order, false);
 }
 </script>
 

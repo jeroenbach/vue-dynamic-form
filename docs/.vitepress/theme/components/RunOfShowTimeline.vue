@@ -33,12 +33,12 @@ export interface Props {
   hide?: boolean
 }
 
-const props = defineProps<Props>();
+const { usedChoiceOccurrences } = defineProps<Props>();
 
 // Whether any occurrence exists is a cheap presence check, not the full timeline math: the
 // container only needs to decide between the dashed empty state and the row rail, the per-row
 // clock chip is each row's own concern.
-const hasOccurrences = computed(() => (props.usedChoiceOccurrences ?? 0) > 0);
+const hasOccurrences = computed(() => (usedChoiceOccurrences ?? 0) > 0);
 </script>
 
 <template>
@@ -48,7 +48,7 @@ const hasOccurrences = computed(() => (props.usedChoiceOccurrences ?? 0) > 0);
     id="add-toolbar"
     :label
     :description
-    :error-message="errorMessage"
+    :errorMessage="errorMessage"
     :dataTestid
     :options
     :addChoiceOccurrence

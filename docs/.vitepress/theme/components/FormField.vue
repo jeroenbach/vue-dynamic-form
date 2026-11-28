@@ -30,7 +30,7 @@ defineEmits<{
   >
     <label class="flex justify-between" :for="inputId">
       {{ label }}
-      <OptionalRequiredTag :required :show-required-or-optional />
+      <OptionalRequiredTag :required :showRequiredOrOptional />
     </label>
     <div
       v-if="dependentOnMessage"

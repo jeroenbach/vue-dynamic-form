@@ -28,7 +28,7 @@ export interface ReactiveFieldsValues {
 // #endregion shared-types
 
 // #region Props & Emits
-const props = defineProps<{
+const { optionStore } = defineProps<{
   optionStore: OptionStore
 }>();
 
@@ -59,7 +59,7 @@ const metadata: Metadata[] = [
         description: 'Options are requested from an external source.',
         // #region computed-props
         computedProps: [(field, value) => {
-          field.options = props.optionStore.industry;
+          field.options = optionStore.industry;
 
           // Load the teamSize options, depending on the selected industry
           emit('loadOptions', 'teamSize', { industry: value.value as string });
@@ -71,10 +71,10 @@ const metadata: Metadata[] = [
         fieldOptions: { label: 'Team size' },
         minOccurs: 0,
         computedProps: [(field, value) => {
-          field.options = props.optionStore.teamSize;
+          field.options = optionStore.teamSize;
 
           // Reset the value if it is not in the new options
-          if (props.optionStore.teamSize.every(x => x.key !== value.value))
+          if (optionStore.teamSize.every(x => x.key !== value.value))
             value.value = undefined;
         }],
         // #endregion computed-props

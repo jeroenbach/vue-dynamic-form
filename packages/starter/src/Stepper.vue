@@ -32,18 +32,20 @@ interface Emits {
   (e: 'goto', step: number): void
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  ariaLabel: 'Progress',
-  stepAriaLabel: 'Step {number}: {title}',
-  stepErrorAriaLabelSuffix: ' (contains errors)',
-});
+const {
+  steps,
+  stepLabelIdPrefix,
+  ariaLabel = 'Progress',
+  stepAriaLabel = 'Step {number}: {title}',
+  stepErrorAriaLabelSuffix = ' (contains errors)',
+} = defineProps<Props>();
 defineEmits<Emits>();
 
 function stepLabel(index: number): string {
-  const label = props.stepAriaLabel
+  const label = stepAriaLabel
     .replace('{number}', String(index + 1))
-    .replace('{title}', props.steps[index]?.title ?? '');
-  return props.steps[index]?.hasError ? `${label}${props.stepErrorAriaLabelSuffix}` : label;
+    .replace('{title}', steps[index]?.title ?? '');
+  return steps[index]?.hasError ? `${label}${stepErrorAriaLabelSuffix}` : label;
 }
 
 // Independent of dataTestid, which is a test-selector convention that a
@@ -56,7 +58,7 @@ const fallbackIdPrefix = useId();
  * aria-labelledby at the same text the stepper already shows for that step.
  */
 function stepLabelId(index: number): string {
-  return `${props.stepLabelIdPrefix ?? fallbackIdPrefix}-step-label-${index}`;
+  return `${stepLabelIdPrefix ?? fallbackIdPrefix}-step-label-${index}`;
 }
 </script>
 

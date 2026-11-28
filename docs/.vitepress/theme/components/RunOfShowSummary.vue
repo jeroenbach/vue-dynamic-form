@@ -88,8 +88,8 @@ defineProps<Props>();
         >
           <span>{{ entry.label }}</span>
           <span
+            class="tabular-nums"
             :class="entry.isBreaching ? 'text-red-700 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'"
-            style="font-variant-numeric: tabular-nums"
           >{{ entry.startTime }}</span>
         </li>
       </ul>
@@ -98,11 +98,11 @@ defineProps<Props>();
       <div class="mt-4 rounded-lg border border-slate-200 dark:border-slate-700 p-3" data-testid="run-of-show-venue-overflow">
         <div class="flex justify-between text-sm text-slate-700 dark:text-slate-300">
           <span>Program ends</span>
-          <strong style="font-variant-numeric: tabular-nums">{{ programEndTime }}</strong>
+          <strong class="tabular-nums">{{ programEndTime }}</strong>
         </div>
         <div class="flex justify-between text-sm text-slate-700 dark:text-slate-300">
           <span>Venue closes</span>
-          <strong style="font-variant-numeric: tabular-nums">{{ venueCloseTime }}</strong>
+          <strong class="tabular-nums">{{ venueCloseTime }}</strong>
         </div>
         <div
           class="mt-2 rounded-lg p-2 text-sm"

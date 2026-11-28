@@ -46,6 +46,6 @@ function writeAllFields() {
         shouldValidate
       </label>
     </div>
-    <TestForm ref="form" :metadata show-debug-state />
+    <TestForm ref="form" :metadata showDebugState />
   </div>
 </template>

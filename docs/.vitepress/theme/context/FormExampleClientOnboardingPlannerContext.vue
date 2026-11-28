@@ -73,5 +73,5 @@ function loadOptions(optionName: OptionName, params?: LoadOptionsParams) {
 </script>
 
 <template>
-  <FormExampleClientOnboardingPlanner :option-store="optionStore" @load-options="loadOptions" />
+  <FormExampleClientOnboardingPlanner :optionStore="optionStore" @loadOptions="loadOptions" />
 </template>

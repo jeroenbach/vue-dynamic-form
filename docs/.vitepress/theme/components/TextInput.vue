@@ -12,6 +12,7 @@ defineProps<Props>();
 </script>
 
 <template>
+  <!-- eslint-disable-next-line vuejs-accessibility/form-control-has-label -- the parent FormField renders the <label :for> that points at this input's id -->
   <input
     type="text"
     v-bind="$attrs"

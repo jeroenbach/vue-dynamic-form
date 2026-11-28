@@ -41,7 +41,7 @@ interface ChildValue {
 // #endregion
 
 // #region Props, Emits and inject
-const props = defineProps<Props>();
+const { fieldMetadata, pathOverride, minOccursOverride, maxOccursOverride } = defineProps<Props>();
 const emits = defineEmits<Emit>();
 const settings = inject<ComputedRef<DynamicFormSettings>>(dynamicFormSettingsKey);
 // #endregion
@@ -58,18 +58,18 @@ let _analytics_renderedChoiceOccurrencesCalculatedCount = 0;
 
 // --- Path ---
 
-const field = computed(() => props.fieldMetadata);
+const field = computed(() => fieldMetadata);
 
 // A choice field itself has no path in the XML/json hierarchy, so we use the nearest ancestor's path
 // for vee-validate registration and for passing down to children as pathOverride.
 const closestPath = computed(() =>
-  overridePath(field.value.path ?? '', props.pathOverride));
+  overridePath(field.value.path ?? '', pathOverride));
 
 const normalizedPath = computed(() => normalizePath(closestPath.value));
 
 // Read once at setup, not reactively: flipping the render mode mid-form would cause a
 // mount-unmount storm, and a whole watcher below is only registered when it is true.
-const explicitChoiceSelection = props.fieldMetadata?.explicitChoiceSelection === true;
+const explicitChoiceSelection = fieldMetadata?.explicitChoiceSelection === true;
 
 // The ordering flags, by contrast, are read reactively: none of them changes the shape of the
 // stored values or requires setup-time structure, so a consumer may flip them live through the
@@ -111,27 +111,27 @@ let insertionCounter = 0;
 // still reads as selected (childValues only hears from a branch once it mounts). Via a getter,
 // not a string, so it keeps tracking the right path when pathOverride reindexes.
 const branchValueRefs = (field.value?.choice ?? []).map(child =>
-  useFieldValue(() => child.path ? overridePath(child.path, props.pathOverride) : ''),
+  useFieldValue(() => child.path ? overridePath(child.path, pathOverride) : ''),
 );
 
 // Per-branch reactive path + field array for the repeatable case. Each path is a computed, not a
 // setup-time string, so the field array keeps following a pathOverride that reindexes when an
 // earlier sibling array item is removed.
 const branchPaths = (field.value?.choice ?? []).map(child =>
-  computed(() => child.path ? normalizePath(overridePath(child.path, props.pathOverride)) : ''));
+  computed(() => child.path ? normalizePath(overridePath(child.path, pathOverride)) : ''));
 const branchFieldArrays = branchPaths.map(branchPath => useFieldArrayExtended(branchPath));
 
 // --- Occurrence limits ---
 
 const minOccurs = computed(() =>
-  props.minOccursOverride !== undefined
-    ? props.minOccursOverride
+  minOccursOverride !== undefined
+    ? minOccursOverride
     : (field.value?.minOccurs ?? 1),
 );
 
 const maxOccurs = computed(() =>
-  props.maxOccursOverride !== undefined
-    ? props.maxOccursOverride
+  maxOccursOverride !== undefined
+    ? maxOccursOverride
     : (field.value?.maxOccurs ?? 1),
 );
 
@@ -596,7 +596,7 @@ function clearBranch(branchKey: string, options: { stash?: boolean } = {}) {
     return;
 
   const branchChild = field.value?.choice?.[index];
-  const branchPath = branchChild?.path ? overridePath(branchChild.path, props.pathOverride) : undefined;
+  const branchPath = branchChild?.path ? overridePath(branchChild.path, pathOverride) : undefined;
 
   if (options.stash) {
     // deepCloneValue, not structuredClone: a branch with children reads back as a reactive Proxy,
@@ -632,7 +632,7 @@ function restoreStashedBranch(branchKey: string) {
     return;
 
   const index = branchIndexOf(branchKey);
-  const branchPath = overridePath(field.value!.choice![index].path as string, props.pathOverride);
+  const branchPath = overridePath(field.value!.choice![index].path as string, pathOverride);
   formContext?.setFieldValue(branchPath as any, stashedBranchValues.value[branchKey], false);
 }
 
@@ -707,7 +707,7 @@ function writePresenceValueIfApplicable(branchKey: string) {
   if (branchValueRefs[index]?.value !== undefined)
     return;
 
-  const branchPath = branch.path ? overridePath(branch.path, props.pathOverride) : undefined;
+  const branchPath = branch.path ? overridePath(branch.path, pathOverride) : undefined;
   if (!branchPath)
     return;
 
@@ -985,53 +985,53 @@ if (import.meta.env.DEV) {
     :is="template"
     v-slot="slotProps"
     :type="slotType"
-    :field-metadata
-    :field-context
-    :slot-props
+    :fieldMetadata
+    :fieldContext
+    :slotProps
     :settings
     :required
     :index
     :disabled
-    :can-add-items
-    :can-remove-items
-    :add-item
-    :remove-item
-    :add-choice-occurrence="addChoiceOccurrence"
-    :remove-choice-occurrence="removeChoiceOccurrence"
-    :can-add-choice-occurrence="canAddChoiceOccurrence"
-    :active-choice-occurrences="activeChoiceOccurrences"
-    :used-choice-occurrences="usedChoiceOccurrences"
+    :canAddItems
+    :canRemoveItems
+    :addItem
+    :removeItem
+    :addChoiceOccurrence="addChoiceOccurrence"
+    :removeChoiceOccurrence="removeChoiceOccurrence"
+    :canAddChoiceOccurrence="canAddChoiceOccurrence"
+    :activeChoiceOccurrences="activeChoiceOccurrences"
+    :usedChoiceOccurrences="usedChoiceOccurrences"
   >
     <DynamicFormItem
       v-if="singleChild"
-      :field-metadata="singleChild"
-      :path-override
+      :fieldMetadata="singleChild"
+      :pathOverride
       :template
-      :slot-props
-      :min-occurs-override="_minOccursOverride"
-      :max-occurs-override="singleChildMaxOccursOverride"
-      part-of-choice-field
+      :slotProps
+      :minOccursOverride="_minOccursOverride"
+      :maxOccursOverride="singleChildMaxOccursOverride"
+      partOfChoiceField
 
-      @update:model-value="updateChildValue($event, 0, singleChild!.maxOccurs, true)"
-      @update:computed-field="emits('update:computedField', $event)"
+      @update:modelValue="updateChildValue($event, 0, singleChild!.maxOccurs, true)"
+      @update:computedField="emits('update:computedField', $event)"
     />
     <template v-else-if="explicitChoiceSelection && maxOccurs === 1">
       <!-- Exactly one active branch, rendered directly (no -choice-array-item wrapping). -->
       <DynamicFormItem
         v-for="occurrence in activeChoiceOccurrences"
         :key="occurrence.branchKey"
-        :field-metadata="(branchByKey(occurrence.branchKey) as InternalMetadata)"
-        :path-override
+        :fieldMetadata="(branchByKey(occurrence.branchKey) as InternalMetadata)"
+        :pathOverride
         :index="branchIndexOf(occurrence.branchKey)"
         :template
-        :slot-props
-        :min-occurs-override="_minOccursOverride"
-        :max-occurs-override="branchMaxOccursOverride(occurrence.branchKey)"
-        :is-array-override="childrenAreArrays"
-        part-of-choice-field
+        :slotProps
+        :minOccursOverride="_minOccursOverride"
+        :maxOccursOverride="branchMaxOccursOverride(occurrence.branchKey)"
+        :isArrayOverride="childrenAreArrays"
+        partOfChoiceField
 
-        @update:model-value="updateChildValue($event, branchIndexOf(occurrence.branchKey), branchByKey(occurrence.branchKey)!.maxOccurs)"
-        @update:computed-field="emits('update:computedField', $event)"
+        @update:modelValue="updateChildValue($event, branchIndexOf(occurrence.branchKey), branchByKey(occurrence.branchKey)!.maxOccurs)"
+        @update:computedField="emits('update:computedField', $event)"
       />
     </template>
     <template v-else-if="explicitChoiceSelection">
@@ -1046,42 +1046,42 @@ if (import.meta.env.DEV) {
       <DynamicFormItem
         v-for="(occurrence, globalIndex) in renderedChoiceOccurrences"
         :key="occurrenceKey(occurrence)"
-        :field-metadata="(branchByKey(occurrence.branchKey) as InternalMetadata)"
-        :path-override="occurrencePathOverride(occurrence)"
+        :fieldMetadata="(branchByKey(occurrence.branchKey) as InternalMetadata)"
+        :pathOverride="occurrencePathOverride(occurrence)"
         :index="occurrence.index"
         :template
-        :slot-props
-        :max-occurs-override="1"
-        is-array-override="single"
-        part-of-array-field
-        part-of-choice-field
-        :branch-key="occurrence.branchKey"
-        :global-index="globalIndex"
-        :insertion-order="insertionOrders.get(occurrenceKey(occurrence))"
-        :can-add-items="canAddChoiceOccurrence(occurrence.branchKey)"
-        :add-item="addItemHandlerFor(occurrence.branchKey)"
-        :can-remove-items="true"
-        :remove-item="removeItemHandlerFor(occurrence)"
+        :slotProps
+        :maxOccursOverride="1"
+        isArrayOverride="single"
+        partOfArrayField
+        partOfChoiceField
+        :branchKey="occurrence.branchKey"
+        :globalIndex="globalIndex"
+        :insertionOrder="insertionOrders.get(occurrenceKey(occurrence))"
+        :canAddItems="canAddChoiceOccurrence(occurrence.branchKey)"
+        :addItem="addItemHandlerFor(occurrence.branchKey)"
+        :canRemoveItems="true"
+        :removeItem="removeItemHandlerFor(occurrence)"
 
-        @update:computed-field="emits('update:computedField', $event)"
+        @update:computedField="emits('update:computedField', $event)"
       />
     </template>
     <template v-else>
       <DynamicFormItem
         v-for="(child, index) in field.choice"
         :key="child.name"
-        :field-metadata="(child as InternalMetadata)"
-        :path-override
+        :fieldMetadata="(child as InternalMetadata)"
+        :pathOverride
         :index
         :template
-        :slot-props
-        :min-occurs-override="occurrences[index]?.overrideChildMinOccurrences"
-        :max-occurs-override="occurrences[index]?.overrideChildMaxOccurrences"
-        :is-array-override="childrenAreArrays"
-        part-of-choice-field
+        :slotProps
+        :minOccursOverride="occurrences[index]?.overrideChildMinOccurrences"
+        :maxOccursOverride="occurrences[index]?.overrideChildMaxOccurrences"
+        :isArrayOverride="childrenAreArrays"
+        partOfChoiceField
 
-        @update:model-value="updateChildValue($event, index, child.maxOccurs)"
-        @update:computed-field="emits('update:computedField', $event)"
+        @update:modelValue="updateChildValue($event, index, child.maxOccurs)"
+        @update:computedField="emits('update:computedField', $event)"
       />
     </template>
   </component>

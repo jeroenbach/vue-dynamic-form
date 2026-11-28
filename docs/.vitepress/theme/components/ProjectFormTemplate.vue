@@ -27,7 +27,7 @@ import { projectMetadata } from './ProjectFormTemplate';
           @input="fieldContext.handleChange(($event.target as HTMLInputElement).value)"
           @blur="fieldContext.handleBlur"
         >
-        <output class="rangeValue" :for="fieldMetadata.path">
+        <output class="rangeValue" :for="fieldMetadata.path" :aria-labelledby="`${fieldMetadata.path}-label`">
           {{ fieldContext.value.value ?? fieldMetadata.min ?? 0 }}
         </output>
       </div>

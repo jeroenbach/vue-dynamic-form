@@ -92,8 +92,8 @@ Every control the starter template renders meets WCAG 2.2 AA for keyboard and sc
 For a plain, non-wizard form, wire the exported `focusFirstInvalid(containerEl)` helper into your own `onInvalidSubmit` callback so a failed submit still takes the user to the first invalid field:
 
 ```ts
-import { focusFirstInvalid } from '@bach.software/vue-dynamic-form-starter';
 import { useDynamicForm } from '@bach.software/vue-dynamic-form';
+import { focusFirstInvalid } from '@bach.software/vue-dynamic-form-starter';
 import { ref } from 'vue';
 
 const formRoot = ref<HTMLElement>();

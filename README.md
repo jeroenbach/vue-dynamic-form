@@ -16,11 +16,11 @@ This makes it practical for forms that come from configuration or a backend sche
 
 ## Packages
 
-| Package | Description | Published |
-|---|---|---|
-| `packages/core` | The library — `DynamicForm`, `defineMetadata`, `useDynamicForm`, validation rules | ✅ [`@bach.software/vue-dynamic-form`](https://www.npmjs.com/package/@bach.software/vue-dynamic-form) |
-| `docs/` | VitePress documentation site with interactive demos | ✅ [vue-dynamic-form.bach.software](https://vue-dynamic-form.bach.software) |
-| `playgrounds/storybook` | Component playground for template development | ❌ local only |
+| Package                 | Description                                                                       | Published                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `packages/core`         | The library — `DynamicForm`, `defineMetadata`, `useDynamicForm`, validation rules | ✅ [`@bach.software/vue-dynamic-form`](https://www.npmjs.com/package/@bach.software/vue-dynamic-form) |
+| `docs/`                 | VitePress documentation site with interactive demos                               | ✅ [vue-dynamic-form.bach.software](https://vue-dynamic-form.bach.software)                           |
+| `playgrounds/storybook` | Component playground for template development                                     | ❌ local only                                                                                         |
 
 ## Quick Start
 
@@ -75,4 +75,4 @@ The core package has its own detailed README at [`packages/core/README.md`](pack
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local development setup, the dev workflow, testing, and the release process.
 
-Larger changes are planned and tracked through the spec-driven workflow in [`specs/`](specs/README.md): features are designed and architected as a whole, reviewed adversarially, approved, and then implemented as small story slices. The `/spec:*` Claude Code commands in [`.claude/commands/spec/`](.claude/commands/spec) drive that workflow, and [`specs/components.md`](specs/components.md) is the living inventory of the library's public surface.
+Larger changes are planned and tracked through the spec-driven workflow in [`specs/`](specs/README.md): features are designed and architected as a whole, reviewed adversarially, approved, and then implemented as small story slices. The `/spec:*` Claude Code commands from the spec plugin (see [`specs/README.md`](specs/README.md) for install instructions) drive that workflow, and [`specs/components.md`](specs/components.md) is the living inventory of the library's public surface.

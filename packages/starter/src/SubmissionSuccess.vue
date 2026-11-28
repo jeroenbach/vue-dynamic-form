@@ -23,12 +23,12 @@ export interface Props {
   dataTestid?: string
 }
 
-withDefaults(defineProps<Props>(), {
-  referenceLabel: 'Reference',
-  viewJsonText: 'View submitted JSON',
-  hideJsonText: 'Hide submitted JSON',
-  resetButtonText: 'Start a new onboarding',
-});
+const {
+  referenceLabel = 'Reference',
+  viewJsonText = 'View submitted JSON',
+  hideJsonText = 'Hide submitted JSON',
+  resetButtonText = 'Start a new onboarding',
+} = defineProps<Props>();
 defineEmits<{ reset: [] }>();
 
 const showJson = ref(false);

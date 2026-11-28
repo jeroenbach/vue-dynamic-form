@@ -32,7 +32,11 @@ const editMode = ref(initialEdit);
 const isSubmitted = ref(false);
 
 // Add edit mode functionality to the form. In case we're not in edit mode, disable all items.
-const metadataWithEdit = computed(() => metadata?.map(x => mapEachMetadataItem(x, (item) => {
+// The computed() is only here because tests replace the metadata prop after mount, and the
+// pushed computedProps must be attached to the new tree. Normally the transform runs once:
+// reacting to state like editMode is the job of the computedProps functions, not of
+// rebuilding the metadata tree.
+const metadataWithEdit = computed(() => mapEachMetadataItem(metadata, (item) => {
   item.computedProps = item.computedProps ?? [];
 
   // Disable all fields when not in edit mode
@@ -56,7 +60,7 @@ const metadataWithEdit = computed(() => metadata?.map(x => mapEachMetadataItem(x
   }
 
   return item;
-})));
+}));
 
 const settings = computed(() => ({
   analytics: true,
@@ -126,7 +130,7 @@ function submit(e?: Event) {
       Errors:
       <ul>
         <li v-for="(error, key) in errors" :key="key">
-          <span v-html="error" />
+          <span>{{ error }}</span>
         </li>
       </ul>
     </div>
@@ -134,7 +138,7 @@ function submit(e?: Event) {
       :template="TestFormTemplate"
       :metadata="metadataWithEdit"
       :settings
-      @update:model-value="manualValues = $event"
+      @update:modelValue="manualValues = $event"
     />
     <span v-if="isSubmitted" data-testid="isSubmitted" />
     <pre v-if="showDebugState" class="bg-gray-100 p-4 rounded-lg text-sm overflow-auto">

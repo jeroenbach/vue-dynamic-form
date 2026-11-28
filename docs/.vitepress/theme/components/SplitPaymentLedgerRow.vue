@@ -31,7 +31,7 @@ export interface Props {
   orderTotal: number
 }
 
-const props = defineProps<Props>();
+const { path, splitPaymentPath, branches, branchKey, index, globalIndex, label, orderTotal } = defineProps<Props>();
 
 defineEmits<{
   remove: []
@@ -40,13 +40,13 @@ defineEmits<{
 const { values, setFieldValue } = useFormContext();
 
 const occurrences = computed(() =>
-  collectSplitPaymentOccurrences(readPath(values, props.splitPaymentPath), props.branches));
+  collectSplitPaymentOccurrences(readPath(values, splitPaymentPath), branches));
 
-const myKey = computed(() => `${props.branchKey}[${props.index}]`);
+const myKey = computed(() => `${branchKey}[${index}]`);
 const myOccurrence = computed(() => occurrences.value.find(occurrence => occurrence.key === myKey.value));
-const myOrder = computed(() => myOccurrence.value?.order ?? props.globalIndex + 1);
+const myOrder = computed(() => myOccurrence.value?.order ?? globalIndex + 1);
 
-const ledger = computed(() => computeSplitPaymentLedger(occurrences.value, props.orderTotal));
+const ledger = computed(() => computeSplitPaymentLedger(occurrences.value, orderTotal));
 const myEntry = computed(() => ledger.value.entries.find(entry => entry.key === myKey.value));
 const appliedAmount = computed(() => myEntry.value?.appliedAmount ?? 0);
 const remainingAfter = computed(() => myEntry.value?.remainingAfter ?? 0);
@@ -54,26 +54,26 @@ const remainingAfter = computed(() => myEntry.value?.remainingAfter ?? 0);
 const upDisabled = computed(() => !occurrences.value.some(occurrence => occurrence.order === myOrder.value - 1));
 const downDisabled = computed(() => !occurrences.value.some(occurrence => occurrence.order === myOrder.value + 1));
 
-const isLastRow = computed(() => props.globalIndex === occurrences.value.length - 1);
+const isLastRow = computed(() => globalIndex === occurrences.value.length - 1);
 const isIncomplete = computed(() => isLastRow.value && ledger.value.remainingToAssign !== 0);
 
-const dataTestid = computed(() => props.path);
-const labelText = computed(() => toValue(props.label) ?? 'this source');
+const dataTestid = computed(() => path);
+const labelText = computed(() => toValue(label) ?? 'this source');
 
 function moveUp() {
   const neighbor = occurrences.value.find(occurrence => occurrence.order === myOrder.value - 1);
   if (!neighbor)
     return;
-  setFieldValue(`${props.splitPaymentPath}.${neighbor.key}.order`, myOrder.value, false);
-  setFieldValue(`${props.path}.order`, myOrder.value - 1, false);
+  setFieldValue(`${splitPaymentPath}.${neighbor.key}.order`, myOrder.value, false);
+  setFieldValue(`${path}.order`, myOrder.value - 1, false);
 }
 
 function moveDown() {
   const neighbor = occurrences.value.find(occurrence => occurrence.order === myOrder.value + 1);
   if (!neighbor)
     return;
-  setFieldValue(`${props.splitPaymentPath}.${neighbor.key}.order`, myOrder.value, false);
-  setFieldValue(`${props.path}.order`, myOrder.value + 1, false);
+  setFieldValue(`${splitPaymentPath}.${neighbor.key}.order`, myOrder.value, false);
+  setFieldValue(`${path}.order`, myOrder.value + 1, false);
 }
 </script>
 
@@ -119,10 +119,10 @@ function moveDown() {
     </div>
 
     <div class="min-w-[140px] shrink-0 text-right flex flex-col gap-1" :data-testid="dataTestid ? `${dataTestid}-amounts` : undefined">
-      <span class="text-sm font-semibold text-slate-900 dark:text-slate-100" style="font-variant-numeric: tabular-nums">
+      <span class="text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
         − {{ appliedAmount.toFixed(2) }}
       </span>
-      <span class="text-xs text-slate-500 dark:text-slate-400" style="font-variant-numeric: tabular-nums">
+      <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
         Remaining after: {{ remainingAfter.toFixed(2) }}
       </span>
     </div>

@@ -29,7 +29,7 @@ type Props = DynamicFormItemProps<InternalMetadata>;
 // #endregion
 
 // #region Props, Emits and inject
-const props = defineProps<Props>();
+const { fieldMetadata, pathOverride, minOccursOverride, maxOccursOverride } = defineProps<Props>();
 const emits = defineEmits<Emit>();
 const settings = inject<ComputedRef<DynamicFormSettings>>(dynamicFormSettingsKey);
 const { validateSection } = useValidatePartialForm();
@@ -37,9 +37,9 @@ const { validateSection } = useValidatePartialForm();
 
 // #region Computed state
 
-const field = computed(() => props.fieldMetadata);
+const field = computed(() => fieldMetadata);
 
-const path = computed(() => overridePath(field.value?.path ?? '', props.pathOverride));
+const path = computed(() => overridePath(field.value?.path ?? '', pathOverride));
 const normalizedPath = computed(() => normalizePath(path.value));
 
 // Anchors a LimitedFieldContext (label/errors) at the wizard's own path, mirroring how
@@ -68,7 +68,7 @@ const pageCount = computed(() => pages.value.length);
 // Static wizard configuration, captured once at setup (mirrors explicitChoiceSelection):
 // `wizard` is excluded from ComputedPropsFieldType, so this can never change mid-form.
 const wizardConfig = (() => {
-  const raw = props.fieldMetadata?.wizard;
+  const raw = fieldMetadata?.wizard;
   const config = typeof raw === 'object' && raw !== null ? raw : {};
   return {
     allowForwardJump: config.allowForwardJump === true,
@@ -91,9 +91,9 @@ const isLast = computed(() =>
 // minOccurs/maxOccurs still govern required/disabled on the wizard node itself; maxOccurs is
 // only inert for page derivation, not for the ordinary "disable this whole field" meaning of 0.
 const minOccurs = computed(() =>
-  props.minOccursOverride !== undefined ? props.minOccursOverride : (field.value?.minOccurs ?? 1));
+  minOccursOverride !== undefined ? minOccursOverride : (field.value?.minOccurs ?? 1));
 const maxOccurs = computed(() =>
-  props.maxOccursOverride !== undefined ? props.maxOccursOverride : (field.value?.maxOccurs ?? 1));
+  maxOccursOverride !== undefined ? maxOccursOverride : (field.value?.maxOccurs ?? 1));
 const disabled = computed(() => maxOccurs.value === 0);
 const required = computed(() => minOccurs.value >= 1 && !disabled.value);
 
@@ -102,7 +102,7 @@ const required = computed(() => minOccurs.value >= 1 && !disabled.value);
 // disables its pages too.
 const _minOccursOverride = computed(() => {
   // An ancestor already relaxed the subtree: keep propagating it.
-  if (props.minOccursOverride === 0)
+  if (minOccursOverride === 0)
     return 0;
 
   // The wizard itself is required: pages keep their own requirements.
@@ -123,7 +123,7 @@ const _maxOccursOverride = computed(() =>
 /** The current page's vee-validate path, read from the corrected metadata tree, never re-derived. */
 function currentPagePath(): string | undefined {
   const page = pages.value[currentStepIndex.value];
-  return page?.path ? overridePath(page.path, props.pathOverride) : undefined;
+  return page?.path ? overridePath(page.path, pathOverride) : undefined;
 }
 
 async function validateCurrentPage(): Promise<boolean> {
@@ -232,62 +232,62 @@ function shallowEqual(a: Record<string, unknown>, b: Record<string, unknown>): b
   <component
     :is="template"
     :type="`${fieldMetadata.type}-wizard`"
-    :field-metadata
-    :field-context
-    :slot-props
+    :fieldMetadata
+    :fieldContext
+    :slotProps
     :settings
     :required
     :disabled
     :index
-    :can-add-items
-    :can-remove-items
-    :add-item
-    :remove-item
-    :current-step-index
+    :canAddItems
+    :canRemoveItems
+    :addItem
+    :removeItem
+    :currentStepIndex
     :pages
-    :page-count
-    :is-first
-    :is-last
-    :is-validating
-    :wizard-config="wizardConfig"
+    :pageCount
+    :isFirst
+    :isLast
+    :isValidating
+    :wizardConfig="wizardConfig"
     :next
     :prev
-    :goto-step
+    :gotoStep
   >
     <template #default="wizardScope">
       <template v-for="(page, pageIndex) in pages" :key="page.path">
         <component
           :is="template"
           :type="`${page.type}-wizard-page`"
-          :field-metadata="page"
-          :field-context
-          :slot-props="stableSlotProps('wizard', wizardScope)"
+          :fieldMetadata="page"
+          :fieldContext
+          :slotProps="stableSlotProps('wizard', wizardScope)"
           :settings
           :required="false"
           :disabled="false"
           :index="pageIndex"
-          :is-current="pageIndex === currentStepIndex"
-          :page-index
-          :current-step-index
-          :is-first
-          :is-last
-          :wizard-config="wizardConfig"
+          :isCurrent="pageIndex === currentStepIndex"
+          :pageIndex
+          :currentStepIndex
+          :isFirst
+          :isLast
+          :wizardConfig="wizardConfig"
           :next
           :prev
-          :goto-step
+          :gotoStep
         >
           <template #default="pageScope">
             <DynamicFormItem
-              :field-metadata="(page as InternalMetadata)"
-              :path-override
+              :fieldMetadata="(page as InternalMetadata)"
+              :pathOverride
               :index="pageIndex"
               :template
-              :slot-props="stableSlotProps(`page:${page.path}`, pageScope)"
-              :min-occurs-override="_minOccursOverride"
-              :max-occurs-override="_maxOccursOverride"
+              :slotProps="stableSlotProps(`page:${page.path}`, pageScope)"
+              :minOccursOverride="_minOccursOverride"
+              :maxOccursOverride="_maxOccursOverride"
 
-              @update:model-value="emits('update:modelValue', $event)"
-              @update:computed-field="onChildComputedFieldUpdate"
+              @update:modelValue="emits('update:modelValue', $event)"
+              @update:computedField="onChildComputedFieldUpdate"
             />
           </template>
         </component>

@@ -31,19 +31,22 @@ interface Props {
   dataTestid?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  nextButton: 'Continue',
-  prevButton: 'Back',
-  submitButton: 'Submit',
-  stepText: 'Step {current} of {total}',
-  stepErrorsText: 'Some steps still contain errors. Fix the steps marked in red before submitting.',
-});
-const currentStep = computed(() => props.steps?.[props.currentStepIndex]);
-const hasStepErrors = computed(() => props.steps?.some(step => step.hasError) ?? false);
+const {
+  steps,
+  currentStepIndex,
+  next,
+  nextButton = 'Continue',
+  prevButton = 'Back',
+  submitButton = 'Submit',
+  stepText = 'Step {current} of {total}',
+  stepErrorsText = 'Some steps still contain errors. Fix the steps marked in red before submitting.',
+} = defineProps<Props>();
+const currentStep = computed(() => steps?.[currentStepIndex]);
+const hasStepErrors = computed(() => steps?.some(step => step.hasError) ?? false);
 const helperText = computed(() => {
-  const progress = props.stepText
-    .replace('{current}', String(props.currentStepIndex + 1))
-    .replace('{total}', String(props.steps?.length ?? 0));
+  const progress = stepText
+    .replace('{current}', String(currentStepIndex + 1))
+    .replace('{total}', String(steps?.length ?? 0));
   return [progress, currentStep.value?.description || currentStep.value?.title].join(' · ');
 });
 
@@ -64,7 +67,7 @@ function pageContainer(index: number): HTMLElement | null {
 // A counter guards against a stale focus call landing after a newer step change
 // (e.g. a double-clicked Continue), since nextTick lets two watch runs overlap.
 let latestStepChange = 0;
-watch(() => props.currentStepIndex, async (newIndex) => {
+watch(() => currentStepIndex, async (newIndex) => {
   const thisStepChange = ++latestStepChange;
   await nextTick();
   if (thisStepChange !== latestStepChange)
@@ -81,10 +84,10 @@ watch(() => props.currentStepIndex, async (newIndex) => {
 // stays put (so the watch above never fires) and focus goes to the first invalid field on
 // the current page instead, taking the user straight to what needs fixing.
 async function handleNext() {
-  const from = props.currentStepIndex;
-  await props.next();
+  const from = currentStepIndex;
+  await next();
   await nextTick();
-  if (props.currentStepIndex !== from)
+  if (currentStepIndex !== from)
     return;
   focusFirstInvalid(pageContainer(from));
 }

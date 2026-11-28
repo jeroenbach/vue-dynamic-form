@@ -1,4 +1,4 @@
-import type { StarterDynamicFormSettings as StarterSettings, StarterMetadata } from '@bach.software/vue-dynamic-form-starter';
+import type { StarterMetadata, StarterDynamicFormSettings as StarterSettings } from '@bach.software/vue-dynamic-form-starter';
 
 export interface StarterFormExample {
   exampleId: string

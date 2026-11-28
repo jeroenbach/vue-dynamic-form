@@ -10,12 +10,9 @@ export interface Props extends /* @vue-ignore */ ButtonHTMLAttributes {
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<Props>(), {
-  label: undefined,
-  variant: 'default',
-});
+const { label = undefined, variant = 'default' } = defineProps<Props>();
 
-const variantClass = computed(() => `sft-btn-${props.variant}`);
+const variantClass = computed(() => `sft-btn-${variant}`);
 </script>
 
 <template>

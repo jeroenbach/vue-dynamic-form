@@ -55,5 +55,5 @@ function loadOptions(optionName: OptionName, params?: LoadOptionsParams) {
 </script>
 
 <template>
-  <FormExampleReactiveFields :option-store="optionStore" @load-options="loadOptions" />
+  <FormExampleReactiveFields :optionStore="optionStore" @loadOptions="loadOptions" />
 </template>

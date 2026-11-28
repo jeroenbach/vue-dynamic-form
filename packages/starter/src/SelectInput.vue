@@ -19,13 +19,11 @@ export interface Props extends /* @vue-ignore */ SelectHTMLAttributes {
 // Vue merges class/style automatically, so callers can add classes without overriding base styles.
 defineOptions({ inheritAttrs: false });
 
-withDefaults(defineProps<Props>(), {
-  options: () => [],
-  placeholder: 'Select an option',
-});
+const { options = [], placeholder = 'Select an option' } = defineProps<Props>();
 </script>
 
 <template>
+  <!-- eslint-disable-next-line vuejs-accessibility/form-control-has-label -- labeled by the parent FormField's <label :for> pointing at the :id passed in through $attrs; the rule can't see across files. -->
   <select
     v-bind="$attrs"
     :data-testid="dataTestid"

@@ -16,7 +16,7 @@ export interface Props {
   dataTestid?: string
 }
 
-const props = defineProps<Props>();
+const { value } = defineProps<Props>();
 const emit = defineEmits<{
   change: [file: File | undefined]
   blur: [event: FocusEvent]
@@ -35,8 +35,8 @@ function clear(): void {
 // The native element's own value can never be data-bound. Whenever the model drops to
 // undefined, whether that came from our own clear button or an outside reset, the native
 // value has to be cleared by hand so the same file can be picked again right away.
-watch(() => props.value, (value) => {
-  if (!value && nativeInput.value)
+watch(() => value, (newValue) => {
+  if (!newValue && nativeInput.value)
     nativeInput.value.value = '';
 });
 </script>

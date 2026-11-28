@@ -29,7 +29,7 @@ defineProps<Props>();
   <section :data-testid="dataTestid" class="sft-choice-group sft-span-full" :class="gridItemClasses(colSpan, colStart)">
     <span class="sft-choice-group-title" :class="{ 'is-disabled': disabled }">
       {{ label }}
-      <OptionalRequiredTag :required :show-required-or-optional :optionalText />
+      <OptionalRequiredTag :required :showRequiredOrOptional :optionalText />
     </span>
     <p v-if="description" class="sft-choice-group-desc">
       {{ description }}

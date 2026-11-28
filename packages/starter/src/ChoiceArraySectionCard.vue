@@ -29,20 +29,24 @@ export interface Props extends /* @vue-ignore */ SectionCardProps {
   limitReachedText?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  addButtonText: 'Add {option}',
-  limitReachedText: 'The limit for {option} has been reached.',
-});
+const {
+  maxOccurs,
+  usedChoiceOccurrences,
+  canAddChoiceOccurrence,
+  dataTestid,
+  addButtonText = 'Add {option}',
+  limitReachedText = 'The limit for {option} has been reached.',
+} = defineProps<Props>();
 
 const countTag = computed(() =>
-  props.maxOccurs !== undefined ? `${props.usedChoiceOccurrences ?? 0} of ${props.maxOccurs}` : undefined);
+  maxOccurs !== undefined ? `${usedChoiceOccurrences ?? 0} of ${maxOccurs}` : undefined);
 
 function canAdd(value: string): boolean {
-  return props.canAddChoiceOccurrence ? props.canAddChoiceOccurrence(value) : true;
+  return canAddChoiceOccurrence ? canAddChoiceOccurrence(value) : true;
 }
 
 function dataTestidFor(value: string): string | undefined {
-  return props.dataTestid ? `${props.dataTestid}-add-${value}` : undefined;
+  return dataTestid ? `${dataTestid}-add-${value}` : undefined;
 }
 
 function addOptionReasonId(value: string): string | undefined {
