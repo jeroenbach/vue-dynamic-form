@@ -19,9 +19,7 @@ export interface Props {
   dataTestid?: string
 }
 
-withDefaults(defineProps<Props>(), {
-  options: () => [],
-});
+const { options = [] } = defineProps<Props>();
 
 defineEmits<{
   change: [key: string]

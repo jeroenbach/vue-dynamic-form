@@ -36,10 +36,11 @@ const emits = defineEmits<Emits>();
     :class="[{ 'is-disabled': disabled, 'is-invalid': !!errorMessage }, gridItemClasses(colSpan, colStart)]"
   >
     <div class="sft-switch-field-text">
+      <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions, vuejs-accessibility/click-events-have-key-events -- the slotted control (e.g. ToggleSwitch) is not a native labelable element, so this label's own click is the only way to relay "label was activated" to it; the slotted control still has its own keyboard handling. -->
       <label :for="inputId" @click="emits('click')">
         <p class="sft-switch-field-label">
           {{ label }}
-          <OptionalRequiredTag :required :show-required-or-optional :optionalText />
+          <OptionalRequiredTag :required :showRequiredOrOptional :optionalText />
         </p>
       </label>
       <p v-if="description" :id="inputId ? `${inputId}-desc` : undefined" class="sft-switch-field-desc">

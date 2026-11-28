@@ -137,17 +137,35 @@ The rules that switch at `768px` are the built-in two-column grids plus the `md`
 ```css
 @media (min-width: 640px) {
   /* built-in two-column grids: sections and groups, choice groups, choice cards */
-  .sft-grid { grid-template-columns: 1fr 1fr; }
-  .sft-choice-group-body { grid-template-columns: 1fr 1fr; }
-  .sft-choice-grid.cols-2 { grid-template-columns: 1fr 1fr; }
-  .sft-choice-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .sft-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sft-choice-group-body {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sft-choice-grid.cols-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sft-choice-grid.cols-3 {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
 
   /* md-tier utility classes; repeat each pattern for the values your form uses (1 to 6) */
-  .sft-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sft-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sft-span-full { grid-column: 1 / -1; }
-  .sft-span-2 { grid-column: span 2 / span 2; }
-  .sft-col-start-2 { grid-column-start: 2; }
+  .sft-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sft-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sft-span-full {
+    grid-column: 1 / -1;
+  }
+  .sft-span-2 {
+    grid-column: span 2 / span 2;
+  }
+  .sft-col-start-2 {
+    grid-column-start: 2;
+  }
 }
 ```
 
@@ -157,14 +175,27 @@ Moving a tier **up** (say `md` at `900px`) needs one extra step, because the shi
 
 ```css
 @media (min-width: 768px) {
-  .sft-grid, .sft-choice-group-body, .sft-cols-2, .sft-cols-3 { grid-template-columns: 1fr; }
-  .sft-span-2 { grid-column: auto; }
-  .sft-col-start-2 { grid-column-start: auto; }
+  .sft-grid,
+  .sft-choice-group-body,
+  .sft-cols-2,
+  .sft-cols-3 {
+    grid-template-columns: 1fr;
+  }
+  .sft-span-2 {
+    grid-column: auto;
+  }
+  .sft-col-start-2 {
+    grid-column-start: auto;
+  }
 }
 
 @media (min-width: 900px) {
-  .sft-grid { grid-template-columns: 1fr 1fr; }
-  .sft-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sft-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sft-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   /* ...the rest of the 640px example, at 900px */
 }
 ```

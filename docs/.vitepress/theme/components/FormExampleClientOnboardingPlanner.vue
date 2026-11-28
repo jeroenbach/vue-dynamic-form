@@ -68,7 +68,7 @@ export interface ClientOnboardingPlannerValues {
 // #endregion shared-types
 
 // #region Props & Emits
-const props = defineProps<{
+const { optionStore } = defineProps<{
   optionStore: OptionStore
 }>();
 
@@ -120,7 +120,7 @@ const currentLaunchApproach = computed<LaunchApproach | undefined>(() => {
 });
 
 const industryLabel = computed(() =>
-  props.optionStore.industry.find(o => o.key === industryValue.value)?.value,
+  optionStore.industry.find(o => o.key === industryValue.value)?.value,
 );
 // #endregion local-state
 
@@ -239,7 +239,7 @@ const metadata: Metadata[] = [
             fieldOptions: { label: 'Industry' },
             description: 'Options are requested from an external source.',
             computedProps: [(field, value) => {
-              field.options = props.optionStore.industry;
+              field.options = optionStore.industry;
 
               // Load the teamSize options, depending on the selected industry
               requestOptions('teamSize', { industry: value.value as string });
@@ -252,7 +252,7 @@ const metadata: Metadata[] = [
             minOccurs: 0,
             computedProps: [(field) => {
               const industry = industryValue.value;
-              field.options = props.optionStore.teamSize;
+              field.options = optionStore.teamSize;
 
               if (industry)
                 field.minOccurs = 1; // Make the field mandatory
@@ -379,7 +379,7 @@ const metadata: Metadata[] = [
             colSpan: 'full',
             fieldOptions: { label: 'Role' },
             computedProps: [(field) => {
-              field.options = props.optionStore.role;
+              field.options = optionStore.role;
             }],
           },
         ],
@@ -447,7 +447,7 @@ const metadata: Metadata[] = [
                 description: 'Required because guided rollout includes team training.',
                 colSpan: 'full',
                 computedProps: [(field) => {
-                  field.options = props.optionStore.trainingFormat;
+                  field.options = optionStore.trainingFormat;
                   if (needsTraining.value)
                     field.minOccurs = 1; // Make the field mandatory
                   if (!needsTraining.value)

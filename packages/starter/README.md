@@ -223,9 +223,14 @@ const extendedMetadata = extendMetadata<{ richText: string }, { rows?: number }>
       <slot v-bind="s" />
     </template>
 
-    <!-- Renders the extended field type. -->
+    <!--
+      Renders the extended field type. The engine already wraps this slot in a FormField
+      that renders a <label :for="fieldMetadata.path">, so the textarea's own :id has to
+      match that path for the label to be programmatically associated with it.
+    -->
     <template #richText-input="{ fieldContext, fieldMetadata, disabled }">
       <textarea
+        :id="fieldMetadata.path"
         :rows="fieldMetadata.rows ?? 4"
         :value="fieldContext.value.value"
         :placeholder="fieldMetadata.placeholder"

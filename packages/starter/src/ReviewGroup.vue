@@ -9,9 +9,7 @@ export interface Props {
   dataTestid?: string
 }
 
-withDefaults(defineProps<Props>(), {
-  editButtonText: 'Edit',
-});
+const { editButtonText = 'Edit' } = defineProps<Props>();
 defineEmits<{ edit: [] }>();
 </script>
 

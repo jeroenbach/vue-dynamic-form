@@ -131,7 +131,7 @@ function loadOptions(name: 'industry' | 'teamSize', params?: { industry?: string
 </script>
 
 <template>
-  <MyForm :option-store="optionStore" @load-options="loadOptions" />
+  <MyForm :optionStore="optionStore" @loadOptions="loadOptions" />
 </template>
 ```
 
@@ -142,7 +142,7 @@ Inside the form component, emit the load request when a value changes and read t
 <script setup lang="ts">
 import type { Metadata } from './MyFormTemplate';
 
-const props = defineProps<{
+const { optionStore } = defineProps<{
   optionStore: { industry: { key: string, value: string }[], teamSize: { key: string, value: string }[] }
 }>();
 
@@ -160,7 +160,7 @@ const fields: Metadata[] = [
     fieldOptions: { label: 'Industry' },
     computedProps: [
       (field, value) => {
-        field.options = props.optionStore.industry;
+        field.options = optionStore.industry;
         // when industry changes, request teamSize options filtered by the new value
         emit('loadOptions', 'teamSize', { industry: value.value as string });
       }
@@ -172,7 +172,7 @@ const fields: Metadata[] = [
     fieldOptions: { label: 'Team size' },
     computedProps: [
       (field) => {
-        field.options = props.optionStore.teamSize;
+        field.options = optionStore.teamSize;
       }
     ],
   },
@@ -180,7 +180,7 @@ const fields: Metadata[] = [
 </script>
 ```
 
-Because `props.optionStore.teamSize` is read inside `computedProps`, Vue tracks it as a reactive dependency — when the parent updates the store after the API responds, the options update automatically without any extra wiring.
+Because `optionStore.teamSize` is read inside `computedProps`, Vue tracks it as a reactive dependency, so when the parent updates the store after the API responds, the options update automatically without any extra wiring. This relies on Vue 3.5's reactive props destructure: destructuring a prop straight out of `defineProps()` keeps it reactive, so `optionStore` can be used directly instead of going through a `props.` object.
 
 ## Reacting to the Field's Own Value
 

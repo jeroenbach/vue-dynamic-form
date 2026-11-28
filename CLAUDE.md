@@ -10,6 +10,10 @@ Whenever the user says **"remember this"** (or similar) about an instruction or 
 
 - **Never use em dashes (—) to connect two clauses/sentences** in any text you write: content, copy, descriptions, PR text, etc. Rephrase the sentence or use a comma, colon, or parentheses instead. Other uses of the em-dash character are fine (e.g. a placeholder glyph for a missing value, a literal character being preserved from existing/ported behavior).
 
+## Markdown
+
+- **Markdown tables must be readable as plain text.** Pad every cell so the pipes of all rows line up in a monospace font (align the `---` separator row too). Specs, docs, and READMEs are read in editors and diffs without a markdown previewer, so an unaligned table is unreadable where it is actually consumed. Re-align a table after editing it.
+
 ## Code Comments
 
 - **Never reference specs, features, stories, or process artifacts in code comments or test names**: no FEAT-001, ST-05, AC4, ADR-2, "QA plan", "feature spec", "finding 3", "decision 4", etc. Specs are process artifacts; the code must stand on its own for a reader who has never seen them.
@@ -18,7 +22,7 @@ Whenever the user says **"remember this"** (or similar) about an instruction or 
 
 ## Interactive vs Autonomous Sessions
 
-- **Working together (interactive session)**: only make the changes, do **not** touch git state in any way: no commits, no pushes, and no staging (`git add`). The maintainer stages changes themselves deliberately, so they can see what changed in the working tree; staging on their behalf destroys that overview. Read-only git commands (status, diff, log) are fine. When implementing a feature's stories (e.g. via `/spec:continue`), do **not** stop after each story: implement and verify all approved stories in dependency order in one run, leaving everything uncommitted. This overrides the "one story, then stop" wording in `.claude/commands/spec/continue.md`. Only stop early for a parked story, a story waiting on an approval gate, or a story that depends on one of those.
+- **Working together (interactive session)**: only make the changes, do **not** touch git state in any way: no commits, no pushes, and no staging (`git add`). The maintainer stages changes themselves deliberately, so they can see what changed in the working tree; staging on their behalf destroys that overview. Read-only git commands (status, diff, log) are fine. When implementing a feature's stories (e.g. via `/spec:continue`), do **not** stop after each story: implement and verify all approved stories in dependency order in one run, leaving everything uncommitted. This overrides any "one story, then stop" behaviour of the spec plugin's `/spec:continue`. Only stop early for a parked story, a story waiting on an approval gate, or a story that depends on one of those.
 - **Working autonomously (e.g. GitHub Actions, scheduled agents, or when explicitly asked to finish a task end-to-end)**: follow the full "Before Every Push" workflow below, including commits, screenshots, and the PR.
 
 ## Delegating Work to Subagents
@@ -35,7 +39,7 @@ The same applies inside Workflow scripts via the `model` option on `agent()` cal
 
 ## Spec-Driven Development
 
-Larger work runs through the spec workflow in `specs/` (see `specs/README.md` for the full lifecycle): epics, features, and stories with approval gates that belong to the maintainer (the human driving the session; see the Roles section of `specs/README.md`). They pass the gates in person (`/spec:approve`), or delegate them for one low-risk spec by typing `/spec:auto <id>`, which runs the whole process end to end and approves on their behalf; no agent ever approves outside that typed delegation. The `/spec:*` commands in `.claude/commands/spec/` drive it, the agents live in `.claude/agents/`, and `specs/components.md` is the living inventory of the library's public surface (keep it up to date on every public-surface change). Bug fixes and trivial changes can use `/spec:quick`.
+Larger work runs through the spec workflow from the **spec plugin** (`spec@bach.software`, installed per machine; `specs/README.md` holds the install instructions and the plugin's `docs/WORKFLOW.md` the full lifecycle): epics, features, and stories with approval gates that belong to the maintainer (the human driving the session). They pass the gates in person (`/spec:approve`), or delegate them for one low-risk spec by typing `/spec:auto <id>`, which runs the whole process end to end and approves on their behalf; no agent ever approves outside that typed delegation. The `/spec:*` commands and workflow agents come from the plugin, `specs/PROJECT.md` is the project profile every workflow agent reads first, and `specs/components.md` is the living inventory of the library's public surface (keep it up to date on every public-surface change). Bug fixes and trivial changes can use `/spec:quick`; `/spec:init` re-runs the workflow setup.
 
 ## Before Every Push
 
@@ -45,10 +49,12 @@ Before running any of them, **verify `node_modules` is actually installed** (e.g
 
 When a step fails, fix the error and re-run **only that step**, don't restart the whole list from the top (the earlier steps already passed). If the failing tool supports scoping, narrow the re-run to just the affected area first (e.g. `npx eslint --fix <file>`, `cd packages/core && npx vitest run <test-file>`), then run the full step once more to confirm it's clean before moving on.
 
-1. **Run all pipeline checks** — `pnpm ci` (runs tests, lint, and typecheck together). Fix every error before pushing.
+1. **Run all pipeline checks** — `pnpm run ci` (runs tests, lint, and typecheck together; use the `run` prefix, bare `pnpm ci` can hit a pnpm builtin instead of this script). Fix every error before pushing.
 2. **Keep coverage green** — run `pnpm -r ci:test:coverage` and verify that statement/branch/function coverage does not drop compared to the baseline. The codecov integration tracks this on every PR.
 3. **Add tests** — any functional change must be accompanied by tests that exercise the new or fixed behaviour.
+
 - `docs/` has its own minimal `vitest` setup (`pnpm docs:test`), scoped to pure, framework-free `.ts` modules under `docs/.vitepress/theme/components/` (no `jsdom`, no `@vue/test-utils`). It is not reached by `pnpm -r ci:test` or `pnpm -r ci:test:coverage` because `docs/` is excluded from the pnpm workspace, so run and check it separately whenever a pure docs module changes. Its coverage is not tracked by codecov.
+
 4. **Document public API changes**: any change to the published package's public surface (exports, `FieldMetadata` properties, settings, slot props, validation rules, or behaviour a consumer can observe) must be reflected in the VitePress docs. Update the matching `docs/reference/*` page, and add or adjust a `docs/guide/*` or `docs/examples/*` section when the change is about behaviour rather than just a signature. Example code under `docs/.vitepress/` does not count as documentation; only the prose pages do. In the spec workflow this is planned by the architect's Documentation impact section, done by the developer, and checked by the qa-verifier and final-reviewer.
 5. **Take screenshots** — for any visual/UI change, take a screenshot using Playwright. Chromium is pre-installed at `/opt/pw-browsers/chromium`; the `playwright` package is available under `playgrounds/storybook/node_modules/playwright`. Launch with `args: ['--no-proxy-server']` when screenshotting localhost (the environment proxy does not forward to local ports). Run the docs or Storybook server first, screenshot it, and attach the image to the PR or commit.
 6. **Check the Cloudflare Pages preview** — if `docs/` content changed, run `pnpm docs:build` locally first to confirm the VitePress site compiles. Cloudflare Pages automatically builds a preview environment for every PR (the URL is posted as a PR comment by the `cloudflare-workers-and-pages` bot). Verify the preview before merging. On merge to `main`, Cloudflare deploys to production at [vue-dynamic-form.bach.software](https://vue-dynamic-form.bach.software).
@@ -79,7 +85,7 @@ pnpm docs:dev      # VitePress documentation site
 pnpm test          # vitest (all packages)
 pnpm typecheck     # vue-tsc --noEmit (all packages)
 pnpm lint          # eslint (all packages)
-pnpm ci            # runs test + lint + typecheck together
+pnpm run ci        # runs test + lint + typecheck together (use the "run" prefix; bare "pnpm ci" can hit a pnpm builtin)
 
 # Run a single test file
 cd packages/core && npx vitest run src/components/__tests__/DynamicForm.test.ts
@@ -97,11 +103,12 @@ The workspace (`pnpm-workspace.yaml`) includes only `packages/*` — `docs/` and
 
 ```
 packages/core          — the published library (@bach.software/vue-dynamic-form)
+packages/starter       — the published starter template (@bach.software/vue-dynamic-form-starter)
 playgrounds/storybook  — Storybook component playground (not published)
 docs/                  — VitePress documentation site (not published)
 ```
 
-The only published package is `packages/core`. All source lives under `packages/core/src/`.
+The published packages are `packages/core` and `packages/starter`; their source lives under `packages/core/src/` and `packages/starter/src/`.
 
 The `@/` alias resolves to `packages/core/src/` (configured in `vite.config.ts` and `tsconfig.json`).
 
@@ -119,13 +126,13 @@ The library separates concerns into three layers:
 
 Each node is classified by the engine based on its properties:
 
-| Condition | Shape | Rendered by |
-|---|---|---|
-| `maxOccurs > 1` | Array / repeatable | `DynamicFormItemArray` |
-| `choice` is non-empty | Mutually exclusive branches | `DynamicFormItemChoice` |
-| `children` is non-empty | Group / parent | `DynamicFormItem` (recursive) |
+| Condition                 | Shape                        | Rendered by                             |
+| ------------------------- | ---------------------------- | --------------------------------------- |
+| `maxOccurs > 1`           | Array / repeatable           | `DynamicFormItemArray`                  |
+| `choice` is non-empty     | Mutually exclusive branches  | `DynamicFormItemChoice`                 |
+| `children` is non-empty   | Group / parent               | `DynamicFormItem` (recursive)           |
 | `attributes` is non-empty | Complex type with attributes | `DynamicFormItem` (attribute sub-items) |
-| Leaf node | Input field | rendered directly into the template |
+| Leaf node                 | Input field                  | rendered directly into the template     |
 
 The engine walks the tree in `DynamicForm.vue:correctMetadataAndSetDefaults()`, filling in `name`, `path`, `type`, `minOccurs`, `maxOccurs`, and linking each node to its `parent`.
 
@@ -172,6 +179,7 @@ Validation message resolution priority: `settings.messages` → vee-validate `ge
 ### useDynamicForm
 
 Wraps vee-validate's `useForm()` and adds:
+
 - `useFieldValue(path)` — path-aware accessor with full `TValues` type inference
 - `validateSection(sectionPath)` — validates only fields under a given path prefix (for wizard-step validation)
 
@@ -186,6 +194,7 @@ Wraps vee-validate's `useForm()` and adds:
 Tests live in `__tests__/` subdirectories next to the source they test. The test setup file (`packages/core/src/tests/test-setup.ts`) calls `enableAutoUnmount(afterEach)` from `@vue/test-utils`.
 
 Test files follow naming conventions:
+
 - `*.test.ts` — general tests
 - `*.logic.test.ts` — logic/behaviour tests
 - `*.validation.test.ts` — validation-specific tests
@@ -197,7 +206,7 @@ Time-sensitive tests must run with `TZ=Europe/Amsterdam` (set in CI scripts, not
 
 ## Code Style
 
-ESLint uses `@antfu/eslint-config` with `formatters: true`, `stylistic: true`, `typescript: true`, `vue: true`. Semicolons are required (`style/semi: error`). The docs directory disables `vue/attribute-hyphenation`.
+ESLint uses `@antfu/eslint-config` with `formatters: true`, `stylistic: true`, `typescript: true`, `vue: true`. Semicolons are required (`style/semi: error`). `vue/attribute-hyphenation` and `vue/v-on-event-hyphenation` are set to `never` for every `.vue` file, so attributes and events are always written in camelCase.
 
 Additional conventions:
 

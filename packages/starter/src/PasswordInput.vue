@@ -17,10 +17,7 @@ export interface Props {
 // below, not on the wrapping div, since inheritAttrs is off.
 defineOptions({ inheritAttrs: false });
 
-withDefaults(defineProps<Props>(), {
-  showPasswordAriaLabel: 'Show password',
-  hidePasswordAriaLabel: 'Hide password',
-});
+const { showPasswordAriaLabel = 'Show password', hidePasswordAriaLabel = 'Hide password' } = defineProps<Props>();
 const emit = defineEmits<{
   input: [event: Event]
   blur: []

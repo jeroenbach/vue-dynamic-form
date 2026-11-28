@@ -46,6 +46,6 @@ const metadata = computed<Metadata[]>(() => [
         keepValuesOnUnmount
       </label>
     </div>
-    <TestForm :metadata :keep-values-on-unmount="keepValuesOnUnmount" show-debug-state />
+    <TestForm :metadata :keepValuesOnUnmount="keepValuesOnUnmount" showDebugState />
   </div>
 </template>

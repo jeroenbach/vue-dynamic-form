@@ -11,7 +11,7 @@ const timeline: TimelineItem[] = [
 </script>
 
 <template>
-  <section style="max-width: 32rem; margin: 2rem auto;">
+  <section class="success-preview">
     <SubmissionSuccess
       title="Onboarding submitted"
       referenceCode="REQ-20481"
@@ -22,3 +22,10 @@ const timeline: TimelineItem[] = [
     />
   </section>
 </template>
+
+<style scoped>
+.success-preview {
+  max-width: 32rem;
+  margin: 2rem auto;
+}
+</style>

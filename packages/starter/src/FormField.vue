@@ -31,9 +31,7 @@ export interface Props {
   /** Parent-grid column line this field starts on; the `colStart` field property. */
   colStart?: Responsive<GridColumnCount>
 }
-withDefaults(defineProps<Props>(), {
-  removeButtonText: 'Remove',
-});
+const { removeButtonText = 'Remove' } = defineProps<Props>();
 defineEmits<{
   removeItem: []
 }>();
@@ -52,7 +50,7 @@ defineEmits<{
       :for="groupLabel ? undefined : inputId"
     >
       {{ label }}
-      <OptionalRequiredTag :required :show-required-or-optional :optionalText />
+      <OptionalRequiredTag :required :showRequiredOrOptional :optionalText />
     </component>
     <div v-if="dependentOnMessage" class="sft-dependent">
       {{ dependentOnMessage }}

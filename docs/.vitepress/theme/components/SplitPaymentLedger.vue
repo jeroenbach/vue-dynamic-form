@@ -36,14 +36,14 @@ export interface Props {
   orderTotal: number
 }
 
-const props = defineProps<Props>();
+const { splitPaymentPath, branches, orderTotal } = defineProps<Props>();
 
 const { values } = useFormContext();
 
 const occurrences = computed(() =>
-  collectSplitPaymentOccurrences(readPath(values, props.splitPaymentPath), props.branches));
+  collectSplitPaymentOccurrences(readPath(values, splitPaymentPath), branches));
 
-const ledger = computed(() => computeSplitPaymentLedger(occurrences.value, props.orderTotal));
+const ledger = computed(() => computeSplitPaymentLedger(occurrences.value, orderTotal));
 
 // Three states: covered (emerald), short of the total (amber), or over it (rose). The exact
 // wording and the blocking banner live on the hidden coverage field's own validation message,
@@ -67,7 +67,7 @@ const readoutAmount = computed(() => Math.abs(ledger.value.remainingToAssign));
   <ChoiceArraySectionCard
     :label
     :description
-    :error-message="errorMessage"
+    :errorMessage="errorMessage"
     :dataTestid
     :options
     :addChoiceOccurrence
@@ -97,7 +97,7 @@ const readoutAmount = computed(() => Math.abs(ledger.value.remainingToAssign));
         :data-testid="dataTestid ? `${dataTestid}-readout` : undefined"
       >
         <span>{{ readoutLabel }}</span>
-        <span class="font-semibold" style="font-variant-numeric: tabular-nums">{{ readoutAmount.toFixed(2) }}</span>
+        <span class="font-semibold tabular-nums">{{ readoutAmount.toFixed(2) }}</span>
       </div>
     </div>
   </ChoiceArraySectionCard>

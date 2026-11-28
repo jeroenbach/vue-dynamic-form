@@ -32,7 +32,7 @@ const metadata = extendMetadata<{
         class="md:col-span-2"
         :label
         :description="fieldMetadata.description"
-        :error-message="errorMessage.value"
+        :errorMessage="errorMessage.value"
         :dataTestid="fieldMetadata.path"
         :options="fieldMetadata.choice.map((x: any) => ({ value: x.name, title: toValue(x.fieldOptions?.label) }))"
         :addChoiceOccurrence

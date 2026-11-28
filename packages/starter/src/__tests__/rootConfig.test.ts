@@ -6,11 +6,11 @@ import { packageDirectory } from './helpers/sourceScan';
 const rootEslintConfig = readFileSync(path.join(packageDirectory, '../../eslint.config.js'), 'utf8');
 
 describe('root eslint hyphenation override', () => {
-  it('keeps the pre-existing entries and adds the starter package', () => {
-    const filesLine = /files:\s*\[([^\]]*)\]/.exec(rootEslintConfig)?.[1] ?? '';
+  it('applies camelCase hyphenation rules to every .vue file, including the starter package', () => {
+    const vueBlockMatch = /files:\s*\[\s*'\*\*\/\*\.vue'\s*\][\s\S]*?\n\}/.exec(rootEslintConfig)?.[0] ?? '';
 
-    expect(filesLine).toContain('docs/**/*.vue');
-    expect(filesLine).toContain('playgrounds/storybook/**/*.vue');
-    expect(filesLine).toContain('packages/starter/**/*.vue');
+    expect(vueBlockMatch).toContain('vue/attribute-hyphenation');
+    expect(vueBlockMatch).toContain('vue/v-on-event-hyphenation');
+    expect(rootEslintConfig).not.toContain('packages/starter/**/*.vue');
   });
 });

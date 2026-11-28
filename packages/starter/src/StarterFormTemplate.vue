@@ -47,7 +47,7 @@ type StarterFormTemplateSlots<T extends MetadataConfiguration>
     icon: (props: IconOverrideProps) => any
   } & Record<string, (props: any) => any>;
 
-const props = defineProps<{
+const { metadataConfiguration } = defineProps<{
   /** Defaults to `starterMetadata`. Pass an `extendMetadata` result to type your own field types and properties. */
   metadataConfiguration?: TMetadataConfiguration
 }>();
@@ -56,7 +56,7 @@ defineSlots<StarterFormTemplateSlots<TMetadataConfiguration>>();
 const slots = useSlots();
 
 // The fallback markup is written against the built-in catalogue; the generic only widens the slot scopes consumers see.
-const metadata = (props.metadataConfiguration ?? starterMetadata) as typeof starterMetadata;
+const metadata = (metadataConfiguration ?? starterMetadata) as typeof starterMetadata;
 
 // #region wizard-step-errors
 const formErrors = useFormErrors();
@@ -249,7 +249,7 @@ function passthroughSlotNames() {
           :label="s.fieldContext.label"
           :description="s.fieldMetadata.description"
           :required="s.required"
-          :show-required-or-optional="s.settings.showRequiredOrOptional"
+          :showRequiredOrOptional="s.settings.showRequiredOrOptional"
           :optionalText="s.settings.optionalText"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :canAddItems="s.canAddItems"
@@ -273,13 +273,13 @@ function passthroughSlotNames() {
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
           :disabled="s.fieldMetadata.disabled || s.disabled"
-          :input-id="s.fieldMetadata.path"
+          :inputId="s.fieldMetadata.path"
           :groupLabel="s.fieldMetadata.type === 'radio' || s.fieldMetadata.type === 'file'"
           :dataTestid="s.fieldMetadata.path"
           :description="s.fieldMetadata.description"
           :label="s.fieldContext.label"
           :required="s.required"
-          :show-required-or-optional="s.settings.showRequiredOrOptional"
+          :showRequiredOrOptional="s.settings.showRequiredOrOptional"
           :optionalText="s.settings.optionalText"
           :removeButtonText="s.fieldMetadata.array?.removeButtonText"
           :dependentOnMessage="s.fieldMetadata.dependentOnMessage"
@@ -318,7 +318,7 @@ function passthroughSlotNames() {
           class="sft-span-full"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :input-id="s.fieldMetadata.path"
+          :inputId="s.fieldMetadata.path"
           :dataTestid="s.fieldMetadata.path"
           :description="s.fieldMetadata.description"
           :label="s.fieldContext.label"
@@ -433,7 +433,7 @@ function passthroughSlotNames() {
           :label="s.fieldContext.label"
           :description="s.fieldMetadata.description"
           :required="s.required"
-          :show-required-or-optional="s.settings.showRequiredOrOptional"
+          :showRequiredOrOptional="s.settings.showRequiredOrOptional"
           :optionalText="s.settings.optionalText"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :errorMessage="s.fieldContext.errorMessage.value"
@@ -524,13 +524,13 @@ function passthroughSlotNames() {
       <slot :name="chromeSlotName('checkbox')" v-bind="s">
         <CheckboxField
           v-show="!s.fieldMetadata.hide"
-          :input-id="s.fieldMetadata.path"
+          :inputId="s.fieldMetadata.path"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
           :label="s.fieldContext.label"
           :description="s.fieldMetadata.description"
           :required="s.required"
-          :show-required-or-optional="s.settings.showRequiredOrOptional"
+          :showRequiredOrOptional="s.settings.showRequiredOrOptional"
           :optionalText="s.settings.optionalText"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :errorMessage="s.fieldContext.errorMessage.value"

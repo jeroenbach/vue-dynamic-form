@@ -26,7 +26,7 @@ export interface Props {
   canRemove?: boolean
 }
 
-const props = defineProps<Props>();
+const { path, planPath, branches, branchKey, index, globalIndex } = defineProps<Props>();
 
 defineEmits<{
   remove: []
@@ -39,15 +39,15 @@ const BLOCK_KIND_LABELS: Record<string, string> = {
   cooldown: '🧘 Cooldown / stretch',
 };
 
-const kindLabel = computed(() => BLOCK_KIND_LABELS[props.branchKey] ?? props.branchKey);
+const kindLabel = computed(() => BLOCK_KIND_LABELS[branchKey] ?? branchKey);
 
 const { values, setFieldValue } = useFormContext();
 
-const blocks = computed(() => collectBlocks(readPath(values, props.planPath), props.branches));
+const blocks = computed(() => collectBlocks(readPath(values, planPath), branches));
 
-const myKey = computed(() => `${props.branchKey}[${props.index}]`);
+const myKey = computed(() => `${branchKey}[${index}]`);
 const myBlock = computed(() => blocks.value.find(block => block.key === myKey.value));
-const myOrder = computed(() => myBlock.value?.order ?? props.globalIndex + 1);
+const myOrder = computed(() => myBlock.value?.order ?? globalIndex + 1);
 
 const myViolations = computed(() =>
   checkConventions(blocks.value).filter(violation => violation.positions.includes(myOrder.value)));
@@ -62,16 +62,16 @@ function moveUp() {
   const neighbor = blocks.value.find(block => block.order === myOrder.value - 1);
   if (!neighbor)
     return;
-  setFieldValue(`${props.planPath}.${neighbor.key}.order`, myOrder.value, false);
-  setFieldValue(`${props.path}.order`, myOrder.value - 1, false);
+  setFieldValue(`${planPath}.${neighbor.key}.order`, myOrder.value, false);
+  setFieldValue(`${path}.order`, myOrder.value - 1, false);
 }
 
 function moveDown() {
   const neighbor = blocks.value.find(block => block.order === myOrder.value + 1);
   if (!neighbor)
     return;
-  setFieldValue(`${props.planPath}.${neighbor.key}.order`, myOrder.value, false);
-  setFieldValue(`${props.path}.order`, myOrder.value + 1, false);
+  setFieldValue(`${planPath}.${neighbor.key}.order`, myOrder.value, false);
+  setFieldValue(`${path}.order`, myOrder.value + 1, false);
 }
 // #endregion reorder-control
 </script>

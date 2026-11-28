@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { StarterIconName } from '@/icons';
 import type { Props as SectionCardProps } from '@/SectionCard.vue';
-import { computed, toValue, useAttrs, watch } from 'vue';
+import { computed, useAttrs, watch } from 'vue';
 import ChoiceCard from '@/ChoiceCard.vue';
 import SectionCard from '@/SectionCard.vue';
 import StarterIcon from '@/StarterIcon.vue';
@@ -45,9 +45,14 @@ export interface Props extends /* @vue-ignore */ SectionCardProps {
   removeChoiceOccurrence?: (branchKey: string, index?: number) => void
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  ariaLabel: 'Choose an option',
-});
+const {
+  options,
+  disabled,
+  activeChoiceOccurrences,
+  addChoiceOccurrence,
+  removeChoiceOccurrence,
+  ariaLabel = 'Choose an option',
+} = defineProps<Props>();
 
 // `errorMessage` is declared on SectionCardProps, not on this component's own runtime props
 // (the SectionCardProps extension is type-only), so it reaches SectionCard through attrs
@@ -58,15 +63,15 @@ const hasError = computed(() => !!attrs.errorMessage);
 
 // Without this, a branch picked before the choice was disabled would keep its value even
 // though the user can no longer see or change it.
-watch(() => props.disabled, (isDisabled) => {
-  if (!isDisabled || !props.removeChoiceOccurrence)
+watch(() => disabled, (isDisabled) => {
+  if (!isDisabled || !removeChoiceOccurrence)
     return;
-  for (const occurrence of props.activeChoiceOccurrences ?? [])
-    props.removeChoiceOccurrence(occurrence.branchKey, occurrence.index);
+  for (const occurrence of activeChoiceOccurrences ?? [])
+    removeChoiceOccurrence(occurrence.branchKey, occurrence.index);
 });
 
 const gridCols = computed(() => {
-  const n = props.options?.length ?? 0;
+  const n = options?.length ?? 0;
   if (n > 0 && n % 3 === 0)
     return 'cols-3';
   if (n > 0 && n % 2 === 0)
@@ -79,15 +84,15 @@ const gridCols = computed(() => {
  * explicit-mode choice can start unselected. Kept for backward compatibility with the
  * `v-slot="{ selectedOption }"` contract; no current docs example reads it.
  */
-const selectedOption = computed(() => props.activeChoiceOccurrences?.[0]?.branchKey);
+const selectedOption = computed(() => activeChoiceOccurrences?.[0]?.branchKey);
 
 function isActive(value: string): boolean {
-  return props.activeChoiceOccurrences?.some(occurrence => occurrence.branchKey === value) ?? false;
+  return activeChoiceOccurrences?.some(occurrence => occurrence.branchKey === value) ?? false;
 }
 
 /** Cards that can receive focus: excludes the section-wide disabled state and each card's own. */
 const enabledOptions = computed(() =>
-  (props.options ?? []).filter(option => !(props.disabled || option.disabled)),
+  (options ?? []).filter(option => !(disabled || option.disabled)),
 );
 
 /**
@@ -126,7 +131,7 @@ function onCardKeydown(event: KeyboardEvent, value: string, direction: 1 | -1) {
     return;
 
   event.preventDefault();
-  props.addChoiceOccurrence?.(next.value);
+  addChoiceOccurrence?.(next.value);
   cardRefs[next.value]?.$el?.focus();
 }
 </script>
@@ -138,7 +143,7 @@ function onCardKeydown(event: KeyboardEvent, value: string, direction: 1 | -1) {
       class="sft-choice-grid"
       :class="gridCols"
       role="radiogroup"
-      :aria-label="toValue(props.label) ?? ariaLabel"
+      :aria-label="ariaLabel"
       :aria-invalid="hasError ? true : undefined"
     >
       <ChoiceCard

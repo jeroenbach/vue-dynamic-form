@@ -9,9 +9,7 @@ export interface Props {
   tabindex?: number
 }
 
-withDefaults(defineProps<Props>(), {
-  tabindex: 0,
-});
+const { tabindex = 0 } = defineProps<Props>();
 defineEmits<{ select: [] }>();
 </script>
 

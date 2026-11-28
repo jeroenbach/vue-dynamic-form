@@ -50,7 +50,7 @@ function muscleLabel(key: string): string {
         Total duration
       </h4>
       <div class="flex items-baseline justify-between gap-2" data-testid="workout-plan-summary-duration">
-        <span class="text-2xl font-bold text-slate-900 dark:text-slate-100" style="font-variant-numeric: tabular-nums">{{ summary.totalDuration }}</span>
+        <span class="text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">{{ summary.totalDuration }}</span>
         <span class="text-sm text-slate-500 dark:text-slate-400">min timed · {{ summary.blockCount }} {{ pluralize(summary.blockCount, 'block') }}</span>
       </div>
       <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -74,7 +74,7 @@ function muscleLabel(key: string): string {
                 :class="DOT_COLOR_CLASSES[dot]"
               />
             </span>
-            <span class="text-slate-700 dark:text-slate-300" style="font-variant-numeric: tabular-nums">
+            <span class="text-slate-700 dark:text-slate-300 tabular-nums">
               {{ row.count }} {{ pluralize(row.count, 'block') }}<template v-if="row.intensity"> · {{ row.intensity }}</template>
             </span>
           </span>

@@ -32,7 +32,7 @@ type Props = DynamicFormItemProps<InternalMetadata>;
 // #endregion
 
 // #region Props, Emits and inject
-const props = defineProps<Props>();
+const { fieldMetadata, pathOverride, minOccursOverride, maxOccursOverride, partOfChoiceField } = defineProps<Props>();
 const emits = defineEmits<Emit>();
 const settings = inject<ComputedRef<DynamicFormSettings>>(dynamicFormSettingsKey);
 // #endregion
@@ -51,14 +51,14 @@ let _analytics_fieldChangedCount = 0;
 
 const field = computed(() => {
   _analytics_fieldChangedCount++;
-  return props.fieldMetadata;
+  return fieldMetadata;
 });
 
 const path = computed(() => {
   if (!field.value?.path)
     return '';
 
-  return overridePath(field.value.path, props.pathOverride);
+  return overridePath(field.value.path, pathOverride);
 });
 
 const normalizedPath = computed(() => normalizePath(path.value));
@@ -73,15 +73,15 @@ const isValidationSuppressed = useIsValidationSuppressed(normalizedPath);
 
 // minOccurs determines how many items must exist at minimum.
 const minOccurs = computed(() =>
-  props.minOccursOverride !== undefined
-    ? props.minOccursOverride
+  minOccursOverride !== undefined
+    ? minOccursOverride
     : (field.value?.minOccurs ?? 1),
 );
 
 // maxOccurs determines how many items may exist at maximum.
 const maxOccurs = computed(() =>
-  props.maxOccursOverride !== undefined
-    ? props.maxOccursOverride
+  maxOccursOverride !== undefined
+    ? maxOccursOverride
     : (field.value?.maxOccurs ?? 1),
 );
 
@@ -96,7 +96,7 @@ const _maxOccursOverride = computed(() =>
 const _canAddItems = computed(() => maxOccurs.value > fields.value?.length);
 const _canRemoveItems = computed(() => {
   // Choice-field children can be removed down to 0.
-  if (props.partOfChoiceField)
+  if (partOfChoiceField)
     return fields.value?.length > 0;
 
   // Or when we choose to not automatically add items
@@ -197,7 +197,7 @@ watch(
 // Skipped for choice-field children — the choice manages their count.
 // Skipped when autoAddMinOccurs is explicitly set to false.
 watchEffect(() => {
-  if (props.partOfChoiceField)
+  if (partOfChoiceField)
     return;
 
   if (field.value?.autoAddMinOccurs === false)
@@ -261,37 +261,37 @@ function guardAndNotifyItemUpdate(value: any, index: number) {
   <component
     :is="template"
     :type="`${fieldMetadata.type}-array`"
-    :field-metadata
-    :field-context
-    :slot-props
+    :fieldMetadata
+    :fieldContext
+    :slotProps
     :settings
     :required
     :disabled
     :index
-    :can-add-items="_canAddItems"
-    :can-remove-items="_canRemoveItems"
-    :add-item="_addItem"
-    :remove-item="_removeItem"
+    :canAddItems="_canAddItems"
+    :canRemoveItems="_canRemoveItems"
+    :addItem="_addItem"
+    :removeItem="_removeItem"
   >
     <template #default="slotProps">
       <DynamicFormItem
         v-for="({ key }, arrayIndex) in fields ?? []"
         :key="key"
-        :field-metadata
-        :path-override="`${path}[${arrayIndex}]`"
+        :fieldMetadata
+        :pathOverride="`${path}[${arrayIndex}]`"
         :index="arrayIndex"
         :template="template"
-        :slot-props
-        :max-occurs-override="_maxOccursOverride"
-        :can-add-items="_canAddItems"
-        :can-remove-items="_canRemoveItems"
-        :add-item="_addItem"
-        :remove-item="() => _removeItem(arrayIndex)"
-        part-of-array-field
-        is-array-override="single"
+        :slotProps
+        :maxOccursOverride="_maxOccursOverride"
+        :canAddItems="_canAddItems"
+        :canRemoveItems="_canRemoveItems"
+        :addItem="_addItem"
+        :removeItem="() => _removeItem(arrayIndex)"
+        partOfArrayField
+        isArrayOverride="single"
 
-        @update:model-value="guardAndNotifyItemUpdate($event, arrayIndex)"
-        @update:computed-field="emits('update:computedField', $event)"
+        @update:modelValue="guardAndNotifyItemUpdate($event, arrayIndex)"
+        @update:computedField="emits('update:computedField', $event)"
         @blur="handleBlur"
       />
     </template>

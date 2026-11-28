@@ -1,21 +1,19 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
 
-const props = withDefaults(defineProps<{
+const { password, labels, announce: _announce = 'blur' } = defineProps<{
   password?: string | unknown
   /** Overrides the tier labels shown under the bar. */
   labels?: { weak?: string, fair?: string, good?: string, strong?: string }
   /** When the live region text is refreshed. Only 'blur' is supported today: the caller must call announce() itself, since this component cannot observe the real input's blur. */
   announce?: 'blur'
   dataTestid?: string
-}>(), {
-  announce: 'blur',
-});
+}>();
 
 type Strength = 'empty' | 'weak' | 'fair' | 'good' | 'strong';
 
 const strength = computed<Strength>(() => {
-  const val = String(props.password ?? '');
+  const val = String(password ?? '');
   if (!val)
     return 'empty';
   let score = 0;
@@ -41,10 +39,10 @@ const strength = computed<Strength>(() => {
 const config = computed(() => {
   const map: Record<Strength, { label: string, segments: number, tier: string }> = {
     empty: { label: '', segments: 0, tier: '' },
-    weak: { label: props.labels?.weak ?? 'Weak', segments: 1, tier: 'weak' },
-    fair: { label: props.labels?.fair ?? 'Fair', segments: 2, tier: 'fair' },
-    good: { label: props.labels?.good ?? 'Good', segments: 3, tier: 'good' },
-    strong: { label: props.labels?.strong ?? 'Strong', segments: 4, tier: 'strong' },
+    weak: { label: labels?.weak ?? 'Weak', segments: 1, tier: 'weak' },
+    fair: { label: labels?.fair ?? 'Fair', segments: 2, tier: 'fair' },
+    good: { label: labels?.good ?? 'Good', segments: 3, tier: 'good' },
+    strong: { label: labels?.strong ?? 'Strong', segments: 4, tier: 'strong' },
   };
   return map[strength.value];
 });

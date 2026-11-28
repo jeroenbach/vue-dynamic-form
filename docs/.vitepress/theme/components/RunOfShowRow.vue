@@ -44,7 +44,7 @@ export interface Props {
   canRemove?: boolean
 }
 
-const props = defineProps<Props>();
+const { path, programPath, branches, branchKey, index, globalIndex, label } = defineProps<Props>();
 
 defineEmits<{
   remove: []
@@ -62,7 +62,7 @@ const KIND_ICONS: Record<string, string> = {
 };
 
 const occurrences = computed(() =>
-  collectProgramOccurrences(readPath(values, props.programPath), props.branches));
+  collectProgramOccurrences(readPath(values, programPath), branches));
 
 const eventStartMinutes = computed(() => parseTime(readPath(values, 'schedule.eventStart')));
 const curfewMinutes = computed(() => parseTime(readPath(values, 'schedule.curfew')));
@@ -71,9 +71,9 @@ const curfewLabel = computed(() => formatTime(curfewMinutes.value));
 
 const timeline = computed(() => computeTimeline(occurrences.value, eventStartMinutes.value));
 
-const myKey = computed(() => `${props.branchKey}[${props.index}]`);
+const myKey = computed(() => `${branchKey}[${index}]`);
 const myOccurrence = computed(() => occurrences.value.find(occurrence => occurrence.key === myKey.value));
-const myOrder = computed(() => myOccurrence.value?.order ?? props.globalIndex + 1);
+const myOrder = computed(() => myOccurrence.value?.order ?? globalIndex + 1);
 const myEntryIndex = computed(() => timeline.value.entries.findIndex(entry => entry.key === myKey.value));
 const myEntry = computed(() => timeline.value.entries[myEntryIndex.value]);
 
@@ -129,33 +129,33 @@ const showsCurfewMarkerAfter = computed(() => {
 const upDisabled = computed(() => !occurrences.value.some(occurrence => occurrence.order === myOrder.value - 1));
 const downDisabled = computed(() => !occurrences.value.some(occurrence => occurrence.order === myOrder.value + 1));
 
-const kindIcon = computed(() => KIND_ICONS[props.branchKey] ?? '•');
+const kindIcon = computed(() => KIND_ICONS[branchKey] ?? '•');
 
-const dataTestid = computed(() => props.path);
-const labelText = computed(() => toValue(props.label) ?? 'this item');
+const dataTestid = computed(() => path);
+const labelText = computed(() => toValue(label) ?? 'this item');
 
 // #region reorder-functions
 function moveUp() {
   const neighbor = occurrences.value.find(occurrence => occurrence.order === myOrder.value - 1);
   if (!neighbor)
     return;
-  setFieldValue(`${props.programPath}.${neighbor.key}.order`, myOrder.value, false);
-  setFieldValue(`${props.path}.order`, myOrder.value - 1, false);
+  setFieldValue(`${programPath}.${neighbor.key}.order`, myOrder.value, false);
+  setFieldValue(`${path}.order`, myOrder.value - 1, false);
 }
 
 function moveDown() {
   const neighbor = occurrences.value.find(occurrence => occurrence.order === myOrder.value + 1);
   if (!neighbor)
     return;
-  setFieldValue(`${props.programPath}.${neighbor.key}.order`, myOrder.value, false);
-  setFieldValue(`${props.path}.order`, myOrder.value + 1, false);
+  setFieldValue(`${programPath}.${neighbor.key}.order`, myOrder.value, false);
+  setFieldValue(`${path}.order`, myOrder.value + 1, false);
 }
 // #endregion reorder-functions
 </script>
 
 <template>
   <div class="tl-row">
-    <div class="tl-node grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-white dark:border-slate-900 bg-indigo-50 dark:bg-indigo-950 text-lg shadow-sm">
+    <div class="tl-node relative grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-white dark:border-slate-900 bg-indigo-50 dark:bg-indigo-950 text-lg shadow-sm">
       {{ kindIcon }}
     </div>
 
@@ -180,11 +180,10 @@ function moveDown() {
           Convention
         </span>
         <span
-          class="ml-auto rounded-md px-2 py-0.5 text-xs font-bold"
+          class="ml-auto rounded-md px-2 py-0.5 text-xs font-bold tabular-nums"
           :class="isBreaching
             ? 'border border-red-300 dark:border-rose-700 bg-red-50 dark:bg-rose-950 text-red-800 dark:text-rose-200'
             : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'"
-          style="font-variant-numeric: tabular-nums"
           :data-testid="`${dataTestid}-clock`"
         >
           {{ clockLabel }}

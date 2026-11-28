@@ -72,6 +72,27 @@ describe('mapEachMetadataItem', () => {
     });
   });
 
+  it('maps an array of root nodes and returns an array', () => {
+    const metadata: TestMetadata[] = [
+      { name: 'first', type: 'text', children: [{ name: 'firstChild', type: 'text' }] },
+      { name: 'second', type: 'text' },
+    ];
+
+    const result = mapEachMetadataItem(metadata, (item) => {
+      item.visited = true;
+      return item;
+    });
+
+    expect(result).toEqual([
+      { name: 'first', type: 'text', visited: true, children: [{ name: 'firstChild', type: 'text', visited: true }] },
+      { name: 'second', type: 'text', visited: true },
+    ]);
+    expect(metadata).toEqual([
+      { name: 'first', type: 'text', children: [{ name: 'firstChild', type: 'text' }] },
+      { name: 'second', type: 'text' },
+    ]);
+  });
+
   it('passes a shallow clone to the callback and leaves the original tree unchanged', () => {
     const metadata: TestMetadata = {
       name: 'root',

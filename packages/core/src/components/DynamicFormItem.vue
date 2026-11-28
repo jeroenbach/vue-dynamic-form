@@ -39,7 +39,17 @@ type Props = DynamicFormItemProps<InternalMetadata>;
 // #endregion
 
 // #region Props, Emits and inject
-const props = defineProps<Props>();
+const {
+  fieldMetadata,
+  pathOverride,
+  isArrayOverride,
+  minOccursOverride,
+  maxOccursOverride,
+  partOfArrayField,
+  partOfAttributeField,
+  attributeOwnerHasValue,
+  canRemoveItems,
+} = defineProps<Props>();
 const emits = defineEmits<Emit>();
 const settings = inject<ComputedRef<DynamicFormSettings>>(dynamicFormSettingsKey);
 // #endregion
@@ -94,14 +104,14 @@ function assertNoComputeLoop(fieldPath: string) {
 
 const field = computed(() => {
   _analytics_fieldChangedCount++;
-  return props.fieldMetadata;
+  return fieldMetadata;
 });
 
 const path = computed(() => {
   if (!field.value?.path)
     return '';
 
-  return overridePath(field.value.path, props.pathOverride);
+  return overridePath(field.value.path, pathOverride);
 });
 
 // If the field has attributes, it is treated as a complex type: the user-visible value lives
@@ -122,10 +132,10 @@ const itemPath = computed(() => {
 const normalizedPath = computed(() => normalizePath(itemPath.value));
 
 const isArray = computed(() => {
-  if (props.isArrayOverride === 'array')
+  if (isArrayOverride === 'array')
     return true;
 
-  if (props.isArrayOverride === 'single')
+  if (isArrayOverride === 'single')
     return false;
 
   return (field.value?.maxOccurs ?? 1) > 1;
@@ -262,11 +272,11 @@ const computedField = computed(() => {
 
 // minOccurs determines how many times this field must appear at minimum.
 const minOccurs = computed(() => {
-  if (props.minOccursOverride !== undefined)
-    return props.minOccursOverride;
+  if (minOccursOverride !== undefined)
+    return minOccursOverride;
 
   // Array items themselves control multiplicity; individual items are always optional.
-  if (props.partOfArrayField)
+  if (partOfArrayField)
     return 0;
 
   return computedField.value?.minOccurs ?? 1;
@@ -274,8 +284,8 @@ const minOccurs = computed(() => {
 
 // maxOccurs determines how many times this field may appear at maximum.
 const maxOccurs = computed(() =>
-  props.maxOccursOverride !== undefined
-    ? props.maxOccursOverride
+  maxOccursOverride !== undefined
+    ? maxOccursOverride
     : (computedField.value?.maxOccurs ?? 1),
 );
 
@@ -286,8 +296,8 @@ const required = computed(() => minOccurs.value >= 1 && !disabled.value);
 // required validation doesn't fire until the user starts filling in values.
 const _minOccursOverride = computed(() => {
   // If an ancestor already set the override to 0, keep propagating it.
-  if (props.minOccursOverride === 0)
-    return props.minOccursOverride;
+  if (minOccursOverride === 0)
+    return minOccursOverride;
 
   // Field is required — nothing to override.
   if (minOccurs.value > 0)
@@ -308,10 +318,10 @@ const _maxOccursOverride = computed(() =>
 
 const _canRemoveItems = computed(() => {
   // Array items with a value can always be removed via the × button to clear them.
-  if (props.partOfArrayField && checkTreeHasValue(value.value))
+  if (partOfArrayField && checkTreeHasValue(value.value))
     return true;
 
-  return props.canRemoveItems;
+  return canRemoveItems;
 });
 
 // --- Validation helpers ---
@@ -409,7 +419,7 @@ watch(value, (newValue) => {
 
   _transforming = true;
   if (newValue === '')
-    value.value = props.partOfArrayField ? null : undefined;
+    value.value = partOfArrayField ? null : undefined;
   _transforming = false;
 }, {
   flush: 'sync',
@@ -479,7 +489,7 @@ onBeforeUnmount(() => {
   // Array items are cleaned up by useFieldArray's remove() — setting value to undefined here
   // would write back to form.values at the (now-removed) index, causing useFieldArray's sync
   // watcher to detect a mismatch and re-add the entry via initFields().
-  if (props.partOfArrayField)
+  if (partOfArrayField)
     return;
 
   // A choice-hosting field has no vee-validate registration of its own, so its value here is
@@ -493,7 +503,7 @@ onBeforeUnmount(() => {
   // nothing left to keep, so it clears regardless of keepValuesOnUnmount/keepValueOnUnmount.
   // When the owner still has a value, the attribute honours the same keep flags as any other
   // field, by skipping this explicit clear and deferring to vee-validate's own unmount handling.
-  const ownerValueIsGone = props.partOfAttributeField && !props.attributeOwnerHasValue?.();
+  const ownerValueIsGone = partOfAttributeField && !attributeOwnerHasValue?.();
 
   if (!ownerValueIsGone) {
     const keepValue = field.value?.fieldOptions?.keepValueOnUnmount
@@ -552,83 +562,83 @@ function updateArrayValue(_value: unknown) {
   </div>
   <template v-if="isWizard">
     <DynamicFormItemWizard
-      v-bind="props"
-      :field-metadata="computedField"
+      v-bind="$props"
+      :fieldMetadata="computedField"
 
-      @update:model-value="notifyValueUpdate"
-      @update:computed-field="onChildComputedFieldUpdate"
+      @update:modelValue="notifyValueUpdate"
+      @update:computedField="onChildComputedFieldUpdate"
     />
   </template>
   <template v-else-if="isChoice">
     <DynamicFormItemChoice
-      v-bind="props"
-      :field-metadata="computedField"
+      v-bind="$props"
+      :fieldMetadata="computedField"
 
-      @update:model-value="notifyValueUpdate"
-      @update:computed-field="onChildComputedFieldUpdate"
+      @update:modelValue="notifyValueUpdate"
+      @update:computedField="onChildComputedFieldUpdate"
     />
   </template>
   <template v-else-if="isArray">
     <DynamicFormItemArray
-      v-bind="props"
-      :part-of-choice-field
-      :field-metadata="computedField"
+      v-bind="$props"
+      :partOfChoiceField
+      :fieldMetadata="computedField"
 
-      @update:model-value="updateArrayValue"
-      @update:computed-field="onChildComputedFieldUpdate"
+      @update:modelValue="updateArrayValue"
+      @update:computedField="onChildComputedFieldUpdate"
     />
   </template>
   <template v-else>
     <component
       :is="template"
       :type="branchKey !== undefined ? `${computedField.type}-choice-array-item` : partOfArrayField ? `${computedField.type}-array-item` : computedField.type"
-      :field-metadata="computedField"
-      :field-context
-      :slot-props
+      :fieldMetadata="computedField"
+      :fieldContext
+      :slotProps
       :settings
       :required
       :disabled
       :index
-      :can-add-items
-      :can-remove-items="_canRemoveItems"
-      :add-item
-      :remove-item
-      :branch-key="branchKey"
-      :global-index="globalIndex"
-      :insertion-order="insertionOrder"
+      :canAddItems
+      :canRemoveItems="_canRemoveItems"
+      :addItem
+      :removeItem
+      :branchKey="branchKey"
+      :globalIndex="globalIndex"
+      :insertionOrder="insertionOrder"
     >
       <template #default="slotProps">
         <template v-if="isParent">
           <DynamicFormItem
             v-for="(child, index) in computedField.children"
             :key="child.path"
-            :field-metadata="(child as InternalMetadata)"
-            :path-override="itemPath"
+            :fieldMetadata="(child as InternalMetadata)"
+            :pathOverride="itemPath"
             :index
             :template
-            :slot-props
-            :min-occurs-override="_minOccursOverride"
-            :max-occurs-override="_maxOccursOverride"
+            :slotProps
+            :minOccursOverride="_minOccursOverride"
+            :maxOccursOverride="_maxOccursOverride"
 
-            @update:model-value="notifyValueUpdate"
-            @update:computed-field="onChildComputedFieldUpdate"
+            @update:modelValue="notifyValueUpdate"
+            @update:computedField="onChildComputedFieldUpdate"
           />
         </template>
         <template v-if="!isParent">
           <component
             :is="template"
             :type="`${computedField.type}-input`"
-            :field-metadata="computedField"
-            :field-context
-            :slot-props
+            :fieldMetadata="computedField"
+            :fieldContext
+            :slotProps
             :settings
             :required
             :disabled
             :index
-            :can-add-items
-            :can-remove-items="_canRemoveItems"
-            :add-item
-            :remove-item
+            :canAddItems
+            :canRemoveItems="_canRemoveItems"
+            :addItem
+            :removeItem
           />
         </template>
       </template>
@@ -637,18 +647,18 @@ function updateArrayValue(_value: unknown) {
           <DynamicFormItem
             v-for="(attribute, index) in computedField.attributes"
             :key="attribute.path"
-            :field-metadata="(attribute as InternalMetadata)"
-            :path-override="path"
+            :fieldMetadata="(attribute as InternalMetadata)"
+            :pathOverride="path"
             :index
             :template
-            :slot-props
-            :min-occurs-override="_minOccursOverride"
-            :max-occurs-override="_maxOccursOverride"
-            :part-of-attribute-field="true"
-            :attribute-owner-has-value="() => checkTreeHasValue(value)"
+            :slotProps
+            :minOccursOverride="_minOccursOverride"
+            :maxOccursOverride="_maxOccursOverride"
+            :partOfAttributeField="true"
+            :attributeOwnerHasValue="() => checkTreeHasValue(value)"
 
-            @update:model-value="notifyValueUpdate"
-            @update:computed-field="onChildComputedFieldUpdate"
+            @update:modelValue="notifyValueUpdate"
+            @update:computedField="onChildComputedFieldUpdate"
           />
         </template>
       </template>

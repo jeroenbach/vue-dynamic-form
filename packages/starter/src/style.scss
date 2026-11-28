@@ -572,7 +572,10 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   border-radius: var(--sft-radius-pill);
   background: var(--sft-accent);
   transform: scale(0);
-  transition: transform 0.15s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.15s ease;
+  }
 
   .sft-radio-option.is-selected & {
     transform: scale(1);
@@ -846,7 +849,10 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   box-shadow:
     0 1px 3px 0 rgba(0, 0, 0, 0.1),
     0 1px 2px -1px rgba(0, 0, 0, 0.1);
-  transition: transform 0.15s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.15s ease;
+  }
 
   :root.dark & {
     background: #e2e8f0;
@@ -1141,7 +1147,10 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   border-radius: var(--sft-radius-pill);
   background: var(--sft-choice);
   transform: scale(0);
-  transition: transform 0.15s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.15s ease;
+  }
 
   .sft-choice-card.is-selected & {
     transform: scale(1);
@@ -1294,7 +1303,10 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   border-radius: var(--sft-radius-pill);
   font-size: var(--sft-font-size-sm);
   font-weight: var(--sft-font-weight-semibold);
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   background: #e2e8f0;
   color: #62748e;
 
@@ -1612,7 +1624,10 @@ $breakpoint-lg: 1024px; // widest grid utility tier
 }
 .sft-json-chevron {
   display: inline-flex;
-  transition: transform 0.2s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.2s ease;
+  }
 
   &.is-open {
     transform: rotate(90deg);
@@ -1633,14 +1648,22 @@ $breakpoint-lg: 1024px; // widest grid utility tier
 }
 /* enter/leave reveal for the submitted-JSON panel */
 .sft-reveal-enter-active {
-  transition:
-    opacity 0.2s ease-out,
-    transform 0.2s ease-out;
+  transition: opacity 0.2s ease-out;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 0.2s ease-out,
+      transform 0.2s ease-out;
+  }
 }
 .sft-reveal-leave-active {
-  transition:
-    opacity 0.15s ease-in,
-    transform 0.15s ease-in;
+  transition: opacity 0.15s ease-in;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 0.15s ease-in,
+      transform 0.15s ease-in;
+  }
 }
 .sft-reveal-enter-from {
   opacity: 0;

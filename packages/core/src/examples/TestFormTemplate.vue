@@ -110,7 +110,7 @@ function addChoiceButtonClass(activeChoiceOccurrences: ChoiceOccurrence[], branc
           {{ label }}
           <IconButton v-if="canAddItems" icon="plus" tabindex="-1" :data-testid="`${fieldMetadata.path}-add-button`" @click="addItem" />
         </h3>
-        <slot :hide-label="true" :level="(slotProps?.level ?? 0) + 1" />
+        <slot :hideLabel="true" :level="(slotProps?.level ?? 0) + 1" />
       </div>
     </template>
 
@@ -151,7 +151,7 @@ function addChoiceButtonClass(activeChoiceOccurrences: ChoiceOccurrence[], branc
           </button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 ms-6">
-          <slot :level="(slotProps?.level ?? 0) + 1" :below-choice-field="true" />
+          <slot :level="(slotProps?.level ?? 0) + 1" :belowChoiceField="true" />
         </div>
         <pre class="text-sm whitespace-pre-wrap">{{ fieldMetadata.description }}</pre>
         <span
@@ -199,7 +199,7 @@ function addChoiceButtonClass(activeChoiceOccurrences: ChoiceOccurrence[], branc
           </button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 ms-6">
-          <slot :level="(slotProps?.level ?? 0) + 1" :below-choice-field="true" />
+          <slot :level="(slotProps?.level ?? 0) + 1" :belowChoiceField="true" />
         </div>
         <pre class="text-sm whitespace-pre-wrap">{{ fieldMetadata.description }}</pre>
         <span
@@ -297,14 +297,14 @@ function addChoiceButtonClass(activeChoiceOccurrences: ChoiceOccurrence[], branc
         :data-testid="`${fieldMetadata.path}-page`"
         :data-current="isCurrent"
       >
-        <slot :goto-step :level="slotProps?.level" />
+        <slot :gotoStep :level="slotProps?.level" />
       </div>
       <div
         v-else-if="isCurrent"
         :data-testid="`${fieldMetadata.path}-page`"
         :data-current="isCurrent"
       >
-        <slot :goto-step :level="slotProps?.level" />
+        <slot :gotoStep :level="slotProps?.level" />
       </div>
     </template>
 
@@ -316,7 +316,7 @@ function addChoiceButtonClass(activeChoiceOccurrences: ChoiceOccurrence[], branc
           <span v-if="!required && showOptionalInsteadOfRequired" class="text-sm text-gray-400">(optional)</span>
           <IconButton v-if="canAddItems" icon="plus" tabindex="-1" :data-testid="`${fieldMetadata.path}-add-button`" @click="addItem" />
         </label>
-        <slot :hide-label="true" />
+        <slot :hideLabel="true" />
         <pre class="text-sm whitespace-pre-wrap">{{ fieldMetadata.description }}</pre>
         <span
           v-if="errorMessage.value"

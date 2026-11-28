@@ -219,6 +219,33 @@ Type: `boolean` | Default: `false`
 
 When `true`, enables hidden DOM elements that expose render counters for each field. Used for testing that reactivity optimisations are working correctly. Not intended for production.
 
+## Utilities
+
+### mapEachMetadataItem()
+
+Recursively walks a metadata tree (including `children` and `choice`) and applies a callback to every node, returning the transformed tree. It accepts either a single root node or the full metadata array you pass to `DynamicForm`, and returns the same shape it was given.
+
+The callback receives a shallow clone of each node, so the original metadata stays untouched. This makes it the tool for cross-cutting transforms you want applied to every field without repeating them in each definition. For example, disabling the whole form while it is in view mode:
+
+```ts
+import { mapEachMetadataItem } from '@bach.software/vue-dynamic-form';
+
+const editMode = ref(false);
+
+const metadataWithEdit = mapEachMetadataItem(fields, (item) => {
+  item.computedProps = item.computedProps ?? [];
+  item.computedProps.push((thisField) => {
+    if (!editMode.value)
+      thisField.disabled = true;
+  });
+  return item;
+});
+```
+
+Pass `metadataWithEdit` to `DynamicForm` instead of the raw `fields` array.
+
+Note that the transform runs once, with no `computed()` around the metadata. All runtime variation belongs inside `computedProps` functions, which the engine re-evaluates reactively, so reading a ref like `editMode` there is enough to keep the form reactive. Do not wrap the metadata itself in a `computed()` to make fields react to state; rebuilding the tree replaces every field definition on each change. The only reason to recompute metadata is when the set of field definitions itself is swapped at runtime, for example when it arrives from a server.
+
 ## Full Settings Example
 
 ```ts
