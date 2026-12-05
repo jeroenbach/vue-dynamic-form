@@ -1,4 +1,5 @@
-import type { StarterMetadata, StarterDynamicFormSettings as StarterSettings } from '@bach.software/vue-dynamic-form-starter';
+import type { StarterLanguagePack, StarterMetadata, StarterDynamicFormSettings as StarterSettings } from '@bach.software/vue-dynamic-form-starter';
+import { enStarterPack, starterMessages } from '@bach.software/vue-dynamic-form-starter';
 
 export interface StarterFormExample {
   exampleId: string
@@ -279,7 +280,7 @@ export const gridLayoutExample: StarterFormExample = {
 export const settingsExample: StarterFormExample = {
   exampleId: 'settings',
   title: 'Settings and field states',
-  description: 'DynamicForm settings tag optional fields instead of required ones (showRequiredOrOptional, optionalText) and mark a touched, valid field with a success border (showValidState). Below them: a disabled field, a field with a suffix, and a field with a dependentOnMessage that replaces its input entirely until a prerequisite is met.',
+  description: 'DynamicForm settings tag optional fields instead of required ones (showRequiredOrOptional, with the tag text from a language pack) and mark a touched, valid field with a success border (showValidState). Below them: a disabled field, a field with a suffix, and a field with a dependentOnMessage that replaces its input entirely until a prerequisite is met.',
   metadata: [
     {
       name: 'account',
@@ -297,7 +298,7 @@ export const settingsExample: StarterFormExample = {
   initialValues: { account: { accountId: 'ACC-10293' } },
   settings: {
     showRequiredOrOptional: 'optional',
-    optionalText: 'Not required',
+    activePack: { locale: 'en-US', optionalText: 'Not required' },
     showValidState: true,
   },
   bare: true,
@@ -433,68 +434,163 @@ export const fileExample: StarterFormExample = {
   bare: true,
 };
 
+// A partial Dutch pack: the strings this form shows. A key a pack leaves out (e.g. the wizard
+// texts) falls back to the built-in English text, so a partial pack is always safe.
+const nlPack: StarterLanguagePack = {
+  locale: 'nl-NL',
+  optionalText: 'Optioneel',
+  array: {
+    addButtonText: 'Nog een toevoegen',
+    groupAddButtonText: 'Toevoegen',
+    sectionAddButtonText: '{itemName} toevoegen',
+    addFirstButtonText: 'Voeg een {itemName} toe',
+    noItemsTitle: 'Nog geen {itemNamePlural} toegevoegd',
+    newItemTitle: 'Nieuwe {itemName}',
+    removeButtonText: 'Verwijderen',
+    removeAriaLabel: 'Item {number} verwijderen',
+  },
+  choicePicker: {
+    addButtonText: '{option} toevoegen',
+    limitReachedText: 'De limiet voor {option} is bereikt.',
+    ariaLabel: 'Kies een optie',
+  },
+  password: {
+    showAriaLabel: 'Wachtwoord tonen',
+    hideAriaLabel: 'Wachtwoord verbergen',
+    strengthLabels: { weak: 'Zwak', fair: 'Redelijk', good: 'Goed', strong: 'Sterk' },
+  },
+  messages: {
+    required: '{field} is verplicht.',
+    minLength: '{field} moet minstens {length} teken(s) lang zijn.',
+  },
+};
+
+const localizationMetadata: StarterMetadata[] = [
+  {
+    name: 'team',
+    type: 'heading',
+    fieldOptions: { label: 'Team' },
+    children: [
+      {
+        name: 'contacts',
+        type: 'heading',
+        fieldOptions: { label: 'Contactpersonen' },
+        maxOccurs: 3,
+        minOccurs: 0,
+        autoAddMinOccurs: false,
+        array: {
+          itemName: 'contactpersoon',
+          itemNamePlural: 'contactpersonen',
+          itemFieldForTitle: 'name',
+        },
+        children: [
+          { name: 'name', fieldOptions: { label: 'Naam' } },
+        ],
+      },
+      {
+        name: 'reachBy',
+        type: 'heading',
+        fieldOptions: { label: 'Bereikbaarheid' },
+        description: 'Voeg een of meer manieren toe om het team te bereiken.',
+        maxOccurs: 3,
+        explicitChoiceSelection: true,
+        choicePicker: { show: true },
+        choice: [
+          { name: 'email', type: 'text', fieldOptions: { label: 'E-mail' }, iconName: 'building2' },
+          { name: 'webhook', type: 'text', fieldOptions: { label: 'Webhook' }, maxOccursTotal: 1, iconName: 'zap' },
+        ],
+      },
+      {
+        name: 'password',
+        type: 'password',
+        fieldOptions: { label: 'Wachtwoord' },
+        password: { showStrengthBar: true },
+      },
+    ],
+  },
+];
+
 export const localizationExample: StarterFormExample = {
   exampleId: 'localization',
-  title: 'Overridable and translatable texts',
-  description: 'Every built-in label on repeatable chrome, explicit-choice add buttons, and the password strength bar is a field property, overridden here with Dutch text instead of the English defaults.',
+  title: 'A Dutch language pack',
+  description: 'One activePack setting translates the repeatable chrome, the choice add buttons, the password strength bar, and (via starterMessages) the validation text. The field labels are the form\'s own content, written in Dutch directly.',
+  metadata: localizationMetadata,
+  settings: {
+    activePack: nlPack,
+    messages: { ...starterMessages(nlPack.messages) },
+  },
+  bare: true,
+};
+
+// Flattens the static Dutch pack to the dot-path keys a lookup function receives, standing in
+// for a real i18n library's t().
+function nlLookup(key: string): string | undefined {
+  const dict: Record<string, string | undefined> = {};
+  const walk = (value: object, prefix: string) => {
+    for (const [k, child] of Object.entries(value)) {
+      if (typeof child === 'string')
+        dict[prefix ? `${prefix}.${k}` : k] = child;
+      else if (child && typeof child === 'object')
+        walk(child, prefix ? `${prefix}.${k}` : k);
+    }
+  };
+  walk(nlPack, '');
+  return dict[key];
+}
+
+export const packLookupExample: StarterFormExample = {
+  exampleId: 'pack-lookup',
+  title: 'A lookup-function pack (vue-i18n style)',
+  description: 'activePack is a function (key) => string | undefined instead of a static object, the shape a vue-i18n t() plugs into. A key the function does not translate returns undefined and falls back to the built-in English text.',
+  metadata: localizationMetadata,
+  settings: {
+    activePack: key => nlLookup(key),
+    locale: 'nl-NL',
+  },
+  bare: true,
+};
+
+export const packTweakExample: StarterFormExample = {
+  exampleId: 'pack-tweak',
+  title: 'Changing a single string',
+  description: 'A one-off text for one form: spread the English pack and change the one string. Here only the repeatable section\'s add button differs from the defaults.',
   metadata: [
     {
-      name: 'team',
+      name: 'teammates',
       type: 'heading',
-      fieldOptions: { label: 'Team' },
+      fieldOptions: { label: 'Teammates' },
+      maxOccurs: 3,
+      minOccurs: 0,
+      array: { itemName: 'teammate', itemNamePlural: 'teammates', itemFieldForTitle: 'name' },
       children: [
-        {
-          name: 'contacts',
-          type: 'heading',
-          fieldOptions: { label: 'Contactpersonen' },
-          maxOccurs: 3,
-          minOccurs: 0,
-          autoAddMinOccurs: false,
-          array: {
-            itemName: 'contactpersoon',
-            itemNamePlural: 'contactpersonen',
-            itemFieldForTitle: 'name',
-            noItemsTitle: 'Nog geen contactpersonen toegevoegd',
-            addFirstButtonText: 'Voeg een contactpersoon toe',
-            addButtonText: 'Nog een contactpersoon toevoegen',
-            removeButtonText: 'Verwijderen',
-            removeAriaLabel: 'Verwijder contactpersoon {number}',
-            newItemTitle: 'Nieuwe contactpersoon',
-          },
-          children: [
-            { name: 'name', fieldOptions: { label: 'Naam' } },
-          ],
-        },
-        {
-          name: 'reachBy',
-          type: 'heading',
-          fieldOptions: { label: 'Bereikbaarheid' },
-          description: 'Voeg een of meer manieren toe om het team te bereiken.',
-          maxOccurs: 3,
-          explicitChoiceSelection: true,
-          choicePicker: {
-            show: true,
-            addButtonText: 'Voeg {option} toe',
-            limitReachedText: 'De limiet voor {option} is bereikt.',
-          },
-          choice: [
-            { name: 'email', type: 'text', fieldOptions: { label: 'E-mail' }, iconName: 'building2' },
-            { name: 'webhook', type: 'text', fieldOptions: { label: 'Webhook' }, maxOccursTotal: 1, iconName: 'zap' },
-          ],
-        },
-        {
-          name: 'password',
-          type: 'password',
-          fieldOptions: { label: 'Wachtwoord' },
-          password: {
-            showStrengthBar: true,
-            strengthLabels: { weak: 'Zwak', fair: 'Redelijk', good: 'Goed', strong: 'Sterk' },
-            showAriaLabel: 'Wachtwoord tonen',
-            hideAriaLabel: 'Wachtwoord verbergen',
-          },
-        },
+        { name: 'name', fieldOptions: { label: 'Name' } },
       ],
     },
   ],
+  settings: {
+    activePack: {
+      ...enStarterPack,
+      array: { ...enStarterPack.array, sectionAddButtonText: 'Recruit another {itemName}' },
+    },
+  },
+  bare: true,
+};
+
+export const packLocaleExample: StarterFormExample = {
+  exampleId: 'pack-locale',
+  title: 'English chrome, Dutch number locale',
+  description: 'The locale setting decouples number formatting from the chrome language: the chrome stays English (no pack), while the price formats as 1.234,56 when blurred and 1234,56 while editing.',
+  metadata: [
+    {
+      name: 'order',
+      type: 'heading',
+      fieldOptions: { label: 'Order' },
+      children: [
+        { name: 'price', type: 'text', fieldOptions: { label: 'Price' }, restriction: { fractionDigits: 2 }, suffix: 'EUR' },
+      ],
+    },
+  ],
+  initialValues: { order: { price: '1234.56' } },
+  settings: { locale: 'nl-NL' },
   bare: true,
 };

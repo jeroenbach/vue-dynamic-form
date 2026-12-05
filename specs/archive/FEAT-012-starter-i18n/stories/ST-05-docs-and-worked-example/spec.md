@@ -2,7 +2,7 @@
 id: ST-05
 type: story
 feature: FEAT-012
-status: approved
+status: done
 approved_by: Jeroen
 pr: ""
 ---
@@ -136,7 +136,72 @@ Findings:
 Status: `awaiting-approval` — blocker finding 1 and should-fix finding 2 are both resolved by Jeroen (the feature spec and ST-04 are corrected; AC1/AC5 above reflect the accurate scope). No blocker, Open question, or unrouted should-fix remains.
 
 ## Implementation notes
-Filled by developer during implementation.
+
+Rebuilt `packages/core` and `packages/starter` (`pnpm --filter ... run build`) before touching docs, so the `link:*`-consumed `dist/` reflected ST-01-04's exports (`activePack`, `date?`, `formatLocaleDate`, etc.) before writing anything that depends on them.
+
+**Dutch worked example and its tests:**
+- `docs/.vitepress/theme/components/nlStarterPack.ts`: a complete `StarterLanguagePack`-shaped object (`nlStarterPack`) covering every `enStarterPack` chrome key and all 18 `messages` keys, plus two extra groups (`reviewGroup.editButtonText`, `submissionSuccess.*`) the shipped `StarterLanguagePack` type does not declare (see deviation below). Left untyped as `StarterLanguagePack` at the declaration so the extra groups do not trip an excess-property error; verified structurally via `expectTypeOf(nlStarterPack).toMatchTypeOf<StarterLanguagePack>()` instead.
+- `docs/.vitepress/theme/components/__tests__/nlStarterPack.test.ts`: chrome-key-set deep-equal against the real `enStarterPack` import (not a hardcoded list), the 18-key/no-`xsd_`-prefix message check, a placeholder-token-parity check walking every string leaf, and the type-match assertion.
+- `docs/.vitepress/theme/components/packSwitchReviewRows.ts`: `resolveReviewAndSuccessStrings(pack)` and `formatReviewDateRow(label, value, locale)`, calling the exported `resolvePackText`/`formatLocaleDate` directly, the concrete usage the Functional overview's "wire these two components yourself" promise describes. Tested in the matching `__tests__/packSwitchReviewRows.test.ts` (English fallback, `enStarterPack` also falling back since it declares no `reviewGroup`/`submissionSuccess` keys, the Dutch resolution, a lookup-function pack, and the date formatting/em-dash-fallback cases).
+- Both new `.ts` modules import directly from `@bach.software/vue-dynamic-form-starter`; confirmed safe under `docs/vitest.config.ts`'s plain `node` environment because the built `dist/*.es.js` carries no `style.css`/`.scss` import (the package's Vite build emits the stylesheet as a separate asset), unlike the source entry point.
+
+**Deviation (elaboration, not a surface change):** `StarterLanguagePack` (ST-01) declares no keys for `ReviewGroup`'s `editButtonText` or `SubmissionSuccess`'s `referenceLabel`/`viewJsonText`/`hideJsonText`/`resetButtonText`/`timelineTitle`, even though the feature's own Problem/Architecture sections list these among the strings a consumer resolves via `resolvePackText`. Rather than widen ST-01's already-verified public type from this story (out of scope per the Architecture reference's "no new `packages/starter/src/` public surface of its own"), the worked example demonstrates the sanctioned extension path instead: `resolvePackText` takes an arbitrary string key at runtime, so a consumer's own pack is free to carry additional groups beyond the shipped shape and resolve them by hand. `nlStarterPack.reviewGroup`/`submissionSuccess` and `packSwitchReviewRows.ts` show exactly that. Documented in the guide's "Authoring a custom pack" section and the README's Internationalization section so a reader sees the pattern, not just the shipped shape. No feature-spec amendment needed: no approved surface changed or was contradicted.
+
+**Live example:**
+- `docs/.vitepress/theme/components/FormExamplePackSwitch.vue`: a non-linear wizard (participants array with empty state, a repeatable explicit choice with a `maxOccursTotal`-capped VIP branch for the limit-reached text, a password field with strength bar, an optional VAT field, a `date` field with `date?: { min, max }`), an English/Dutch toggle bound to `settings.activePack` (no `v-if`/remount), `starterMessages(activePack.messages)` spread into `settings.messages`, and a manually wired `SubmissionSuccess` using `resolveReviewAndSuccessStrings`.
+- `docs/.vitepress/theme/components/FormExamplePackPrecedence.vue`: two sibling flat (non-`heading`) repeatable fields so the pack-resolved vs. explicit-override add-button text is visible with zero items (a `heading`-typed/`ArraySectionCard` field would show the same `addFirstButtonText` for both until an item exists, since the explicit override's field-property key only affects the footer `sectionAddButtonText` context).
+- `docs/examples/language-packs.md` (new example page) plus registration in `docs/examples/index.md` and `docs/.vitepress/config.ts`'s sidebar, and both components registered in `docs/.vitepress/theme/index.ts`.
+- `pnpm docs:build` compiles cleanly; manual Playwright screenshot not captured in this interactive session (see note on session type below).
+
+**Guide/reference/README prose (AC1, AC2, AC6):**
+- `docs/guide/starter-template.md`: new "Translating the chrome (language packs)" section covering pack selection, precedence (including the `password.strengthLabels` per-tier merge), authoring a custom pack (the Dutch pack inlined via a `<<<` source-include, per AC1's copy-paste requirement), locale number formatting, the `date` field's locale behavior (canonical value / browser-locale editing unchanged / read-only `formatLocaleDate` display), and the `xsd_minInclusive`/`maxInclusive` date limitation.
+- `docs/guide/validation.md`: new "Translated message sets (starter template, opt-in)" subsection; avoids the phrase "no observable change" (edge case guard) and names `starterMessages()`, the spread pattern, and the Dutch worked example's set.
+- `packages/starter/README.md`: new "Internationalization" section (pack selection, custom-pack authoring, the `resolvePackText`/`starterMessages` calls, a link to the full guide section) and the Exports table extended with `enStarterPack`, `StarterLanguagePack`, `StarterPackLookup`, `resolvePackText`, `starterMessages`, `formatLocaleDate`.
+
+**Deviation (documentation gap found in the feature's own Documentation impact, fixed rather than left stale):** the feature's Documentation impact section claims "there is no `docs/reference/*` page for the starter package," but `docs/reference/starter-settings-theming.md` and `docs/reference/starter-field-properties.md` already exist and already document `StarterSettingsProperties`/`StarterFieldProperties`. Neither had been updated by ST-01-04 for `activePack`/`locale`/`date?`. Per `CLAUDE.md`'s documentation obligation ("update the matching reference page"), added `activePack` and `locale` to `starter-settings-theming.md`'s Settings section and a `date` entry to `starter-field-properties.md`'s Grouped properties, mirroring the existing `number` entry. This is a documentation completeness fix, not a design or architecture change, so no feature-spec amendment was needed; noted here since the feature spec's own claim was inaccurate.
+
+**specs/components.md:** already fully updated by ST-01/02/03/04 (verified by reading the full starter-package row before and after, per the Regression risk note): all eight AC5 items present, no stale "internal, unexported" wording for either resolver, the existing `date` text-mode sentence intact with its `date?` addition. No further edit needed.
+
+**Changeset:** `.changeset/starter-language-packs.md` (created by ST-01, appended by ST-02/03/04) already reads as one coherent, business-purpose-first entry with four sub-bullets covering pack selection/precedence, translated messages (opt-in), locale number formatting, and locale date display; no further edit needed.
+
+**Checks run:** `pnpm run ci:lint`, `pnpm run ci:typecheck`, `pnpm run ci:test`, `pnpm -r ci:test:coverage` (packages/starter unchanged at 99.71%/94.31%/96%/99.71%, no source touched by this story), `pnpm docs:build`, `cd docs && npx eslint .`, `cd docs && npx vue-tsc --noEmit`, and the new `docs:test` suite (`nlStarterPack.test.ts`, `packSwitchReviewRows.test.ts`, 12 new tests, all passing alongside the 102 pre-existing docs tests). Verified every new heading anchor referenced from the guide/validation/README (`translating-the-chrome-language-packs`, `authoring-a-custom-pack`, `locale-aware-date-display`, `how-it-works`) against the built HTML.
+
+**Session type:** interactive, on the maintainer's machine. Per `CLAUDE.md`, no git state was touched (no add/commit/push); everything above is left in the working tree for the maintainer to review and stage.
+
+**Screenshots:** `pnpm docs:dev` (port 5183) plus a locally cached Chromium (`~/Library/Caches/ms-playwright/chromium-1248`, pointed at via `executablePath` since the `/opt/pw-browsers` path from `CLAUDE.md` is cloud-only) confirmed the live switch end to end: toggling English to Nederlands with no reload changes `Back`/`Continue` to `Terug`/`Volgende`, the optional tag to "Optioneel", the step progress to "Stap 1 van 4 - Your details", and the precedence panel's two sibling add buttons read "Nog een toevoegen" (pack-resolved) vs. a constant "Add a workshop slot" (explicit override, unaffected by the active pack) side by side. Verified in both light and dark mode; dark mode correctly follows the existing `--sft-*` token redeclaration under `html.dark` with no extra work from this story.
 
 ## Verification report
-Filled by qa-verifier after implementation.
+
+**Checks run (all green):** `pnpm run ci:test` (109 starter test files / 1003 tests, docs suite 8 files / 114 tests including `nlStarterPack.test.ts` and `packSwitchReviewRows.test.ts`), `pnpm run ci:lint`, `pnpm run ci:typecheck`, `cd docs && npx vue-tsc --noEmit` (docs is not covered by `ci:typecheck`, run separately since `nlStarterPack.ts`'s `expectTypeOf` assertion needed real checking), `pnpm docs:build` (compiles cleanly). Coverage not re-run: this story touches no `packages/*` source (confirmed by git status; the `packages/starter/src` diffs in the working tree belong to the already-verified ST-01-04).
+
+**AC-by-AC:**
+- AC1 (starter-template.md, 7 topics): pass. All seven named topics present as their own sections: pack selection, precedence incl. per-tier `strengthLabels` merge, authoring a pack with the Dutch example inlined via `<<<` source-include (copy-pasteable, matches convention), locale number formatting, date locale behaviour (canonical value / unchanged browser-locale editing / pack-locale `formatLocaleDate` display), and the `xsd_minInclusive`/`maxInclusive` limitation. `date` is correctly described as an existing type, not new.
+- AC2 (validation.md): pass. Names `starterMessages()`, the spread pattern, states a per-rule override still wins, links the Dutch worked example, and does not use "no observable change" for this channel (grepped, absent).
+- AC3 (Dutch worked example completeness): pass. `nlStarterPack.ts` covers every `enStarterPack` chrome key (verified by reading both files) and all 18 message keys; `nlStarterPack.test.ts` automates chrome-key-set parity against the real import, 18-key/no-prefix check, placeholder-token parity, and `expectTypeOf(nlStarterPack).toMatchTypeOf<StarterLanguagePack>()`, which I confirmed actually type-checks via `vue-tsc` (no cast needed: `nlStarterPack` is an inferred-type variable, so TS's excess-property check doesn't fire when it's passed around). No changeset entry names `nlStarterPack`.
+- AC4 (live pack switch): pass. Independently verified live in a browser (not just reading the test): launched the docs dev server, typed a value into "Full name", switched English to Dutch, and confirmed the typed value survived (no remount) while chrome re-rendered in Dutch (`Optioneel`, `Volgende`, `Stap 1 van 4`). Confirmed in both light and dark mode via screenshot, and confirmed the precedence page's pack-resolved vs. explicit-override add buttons ("Nog een toevoegen" vs. the constant explicit text) side by side.
+- AC5 (components.md consolidated pass): pass. All eight items present (`enStarterPack`, `StarterLanguagePack`, `starterMessages`, the English message dictionary, `resolvePackText`, `formatLocaleDate`, `activePack`, `date?: { min?, max? }`), none stale, both resolvers documented as exported. Cross-checked `activePack`/`locale` against the actual `StarterSettingsProperties` interface (5 properties total, matching the reference doc's "five properties" claim).
+- AC6 (README): pass. Self-contained pack-selection and custom-pack-authoring code samples with no link-only explanation; Exports table extended and still column-aligned (every row exactly 169 characters).
+- AC7 (changeset): pass. One file, business-purpose-first, four sub-bullets for the four sub-capabilities, no spec references, no em dashes, no leftover per-story log phrasing.
+
+**Deviation review (resolvePackText arbitrary-key extension):** `nlStarterPack`'s `reviewGroup`/`submissionSuccess` groups and `packSwitchReviewRows.ts` work at runtime (dedicated tests pass, including a lookup-function case) and type-check in the documented copy-paste form with no cast, confirmed directly via `vue-tsc`. This is a legitimate use of `resolvePackText`'s existing arbitrary-string-key runtime behaviour (already shipped by ST-01), not a new engine or type-level deviation, so no feature-spec amendment was needed; consistent with the already-approved architecture.
+
+**Process compliance:** no em dashes, no spec/story references in any prose, test name, or code comment in ST-05's own files (specs/components.md's one "ST-02" mention is a spec document referencing another spec, not code, so it is not in scope of the no-spec-refs-in-code rule). `docs/examples/index.md`, the sidebar config, and theme registration all updated for the new page/components. No undocumented public-surface change introduced by this story (it adds none of its own).
+
+**Verdict: pass.** No fixes required.
+
+This was the feature's last story; FEAT-012 can move to `done` once the maintainer confirms. Remember to link the PR in this story's frontmatter.
+
+```
+Add Dutch-language documentation and a live pack-switching example for the starter template's internationalization support
+
+Lets a consumer evaluating the starter template's new language-pack mechanism (FEAT-012) see it exercised end to end: a complete, copy-pasteable Dutch translation covering every chrome string and validation message, a live English/Dutch demo with no remount or data loss, and guide/reference/README coverage of pack selection, precedence, custom-pack authoring, locale number formatting, and locale-aware date display.
+
+- docs/guide/starter-template.md, docs/guide/validation.md, packages/starter/README.md: new sections on pack selection, precedence, authoring a custom pack, locale number/date formatting, and the date-range validation limitation
+- docs/.vitepress/theme/components/nlStarterPack.ts, packSwitchReviewRows.ts (+ tests): the documented Dutch worked example and its review/success wiring
+- docs/examples/language-packs.md, FormExamplePackSwitch.vue, FormExamplePackPrecedence.vue: a new live example page demonstrating the pack switch and precedence
+- docs/reference/starter-settings-theming.md, starter-field-properties.md: document the new activePack/locale settings and the date? group property
+- specs/components.md: consolidated update for all new starter exports from this feature
+- .changeset/starter-language-packs.md: finalized into one coherent entry for the whole capability
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+```

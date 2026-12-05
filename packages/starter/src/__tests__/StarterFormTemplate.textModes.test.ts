@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { emailMetadata, numberMetadata, textMetadata } from './fixtures/metadata';
+import { dateMetadata, emailMetadata, numberMetadata, textMetadata } from './fixtures/metadata';
 import { mountInForm } from './fixtures/mountInForm';
 
 const textModeTypes = ['number', 'email', 'tel', 'url', 'date', 'time', 'datetime-local'];
@@ -19,6 +19,32 @@ describe('component StarterFormTemplate - HTML5 text-mode types', () => {
     expect(warn).not.toHaveBeenCalled();
 
     warn.mockRestore();
+  });
+
+  it('forwards autocomplete onto the text, suffix-row, password, select, and textarea inputs, absent when unset', async () => {
+    const text = await mountInForm({ metadata: { ...textMetadata, autocomplete: 'off' } });
+    expect(text.wrapper.find('input.sft-input').attributes('autocomplete')).toBe('off');
+
+    const suffixed = await mountInForm({ metadata: { ...textMetadata, autocomplete: 'off', suffix: 'kg' } });
+    expect(suffixed.wrapper.find('.sft-input-suffix-row input.sft-input').attributes('autocomplete')).toBe('off');
+
+    const password = await mountInForm({
+      metadata: { name: 'password', type: 'password', fieldOptions: { label: 'Password' }, autocomplete: 'new-password' },
+    });
+    expect(password.wrapper.find('input[type="password"]').attributes('autocomplete')).toBe('new-password');
+
+    const select = await mountInForm({
+      metadata: { name: 'country', type: 'select', fieldOptions: { label: 'Country' }, options: [{ key: 'nl', value: 'NL' }], autocomplete: 'country' },
+    });
+    expect(select.wrapper.find('select').attributes('autocomplete')).toBe('country');
+
+    const textarea = await mountInForm({
+      metadata: { name: 'bio', type: 'textarea', fieldOptions: { label: 'Bio' }, autocomplete: 'off' },
+    });
+    expect(textarea.wrapper.find('textarea').attributes('autocomplete')).toBe('off');
+
+    const unset = await mountInForm({ metadata: textMetadata });
+    expect(unset.wrapper.find('input.sft-input').attributes('autocomplete')).toBeUndefined();
   });
 
   it('forwards number.min/max/step onto the plain-branch input', async () => {
@@ -50,6 +76,35 @@ describe('component StarterFormTemplate - HTML5 text-mode types', () => {
     expect(input.attributes('min')).toBeUndefined();
     expect(input.attributes('max')).toBeUndefined();
     expect(input.attributes('step')).toBeUndefined();
+  });
+
+  it('forwards date.min/max onto the plain-branch input', async () => {
+    const { wrapper } = await mountInForm({
+      metadata: { ...dateMetadata, date: { min: '2026-01-01', max: '2026-12-31' } },
+    });
+
+    const input = wrapper.find('input.sft-input');
+    expect(input.attributes('min')).toBe('2026-01-01');
+    expect(input.attributes('max')).toBe('2026-12-31');
+  });
+
+  it('forwards date.min/max onto the suffix-row input', async () => {
+    const { wrapper } = await mountInForm({
+      metadata: { ...dateMetadata, date: { min: '2026-01-01', max: '2026-12-31' }, suffix: 'by' },
+    });
+
+    const input = wrapper.find('.sft-input-suffix-row input.sft-input');
+    expect(input.attributes('min')).toBe('2026-01-01');
+    expect(input.attributes('max')).toBe('2026-12-31');
+  });
+
+  it('leaves min/max absent on a date field with no date group set', async () => {
+    const { wrapper } = await mountInForm({ metadata: dateMetadata });
+
+    const input = wrapper.find('input.sft-input');
+    expect(input.attributes('min')).toBeUndefined();
+    expect(input.attributes('max')).toBeUndefined();
+    expect(wrapper.html()).not.toMatch(/\bmin="undefined"|\bmax="undefined"/);
   });
 
   it.each([

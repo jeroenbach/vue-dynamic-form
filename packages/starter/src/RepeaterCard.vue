@@ -4,6 +4,7 @@ import type { GridColumnCount, Responsive } from '@/metadata';
 import { computed } from 'vue';
 import AppButton from '@/AppButton.vue';
 import { gridColumnsClasses, gridItemClasses } from '@/gridClasses';
+import { interpolatePackText } from '@/languagePack';
 import StarterIcon from '@/StarterIcon.vue';
 
 interface Props {
@@ -40,7 +41,7 @@ defineEmits<{
 }>();
 
 const removeLabel = computed(() =>
-  removeAriaLabel.replace('{number}', String(displayNumber ?? index + 1)));
+  interpolatePackText(removeAriaLabel, { number: String(displayNumber ?? index + 1) }));
 </script>
 
 <template>

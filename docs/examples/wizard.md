@@ -9,7 +9,7 @@ Split a long form into ordered steps. Steps validate as the user moves through t
 - A stepper that reflects the current step, jumps to any step, forward or back, and turns a step red when it has validation errors
 - A final step whose submit button is disabled while any step still has errors, with a message pointing at the red steps
 - A [`wizardSummaryPage`](/reference/field-metadata#wizard) step that reviews the collected values with per-section edit links
-- `wizardTexts.submitButtonText` for the label on the final step's submit button
+- A custom label on the final step's submit button, set by spreading the English [language pack](/guide/starter-template#changing-a-single-string) with one changed string
 - Focus moving automatically: to the new step on navigation, to the first invalid field on a blocked step, and to the first invalid field on a failed final submit
 
 ## Example
@@ -21,6 +21,10 @@ Split a long form into ordered steps. Steps validate as the user moves through t
 Mark a node with `wizard`. Its `children` become the steps, each one a heading group with its own fields. This example passes `wizard: { allowForwardJump: true }` so the user can move through the steps freely; the last step is a `wizardSummaryPage` that shows a read-only recap:
 
 <<< @/.vitepress/theme/components/FormExampleWizard.vue#metadata{ts} [FormExampleWizard.vue]
+
+The submit button's label is this form's own ("Complete registration" instead of the default "Submit"), set through the settings by spreading the English language pack with one changed string:
+
+<<< @/.vitepress/theme/components/FormExampleWizard.vue#submit-label{ts} [FormExampleWizard.vue]
 
 The engine hands the template all step state and navigation (`currentStepIndex`, `pages`, `isFirst`, `isLast`, `next()`, `prev()`, `gotoStep()`) as slot props on the `-wizard` / `-wizard-page` slot family. The docs template forwards these to its `FormWizard` and `Stepper` components, so the wizard chrome lives entirely in template code, not in the library. See [Wizard container and page slots](/reference/dynamic-form-template#wizard-container-and-page-slots) for the full slot contract.
 

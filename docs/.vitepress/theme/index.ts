@@ -8,6 +8,7 @@ import FormExampleChoiceExplicitSingle from './components/FormExampleChoiceExpli
 import FormExampleChoiceFields from './components/FormExampleChoiceFields.vue';
 import FormExampleChoicePreserveOnSwitch from './components/FormExampleChoicePreserveOnSwitch.vue';
 import FormExampleChoiceRepeatableBranch from './components/FormExampleChoiceRepeatableBranch.vue';
+import FormExamplePackSwitch from './components/FormExamplePackSwitch.vue';
 import FormExampleProjectFields from './components/FormExampleProjectFields.vue';
 import FormExampleValidationAsync from './components/FormExampleValidationAsync.vue';
 import FormExampleValidationConfirmPassword from './components/FormExampleValidationConfirmPassword.vue';
@@ -41,6 +42,7 @@ export default {
     app.component('FormExampleChoiceExplicitRepeatable', FormExampleChoiceExplicitRepeatable);
     app.component('FormExampleChoicePreserveOnSwitch', FormExampleChoicePreserveOnSwitch);
     app.component('FormExampleChoiceRepeatableBranch', FormExampleChoiceRepeatableBranch);
+    app.component('FormExamplePackSwitch', FormExamplePackSwitch);
     app.component('FormExampleProjectFields', FormExampleProjectFields);
     app.component('FormExampleWizard', FormExampleWizard);
     app.component('FormExampleClientOnboardingPlannerContext', FormExampleClientOnboardingPlannerContext);

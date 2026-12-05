@@ -3,6 +3,7 @@ import type { ChoiceOption } from '@/ChoiceSectionCard.vue';
 import type { Props as SectionCardProps } from '@/SectionCard.vue';
 import { computed } from 'vue';
 import AppButton from '@/AppButton.vue';
+import { interpolatePackText } from '@/languagePack';
 import SectionCard from '@/SectionCard.vue';
 import StarterIcon from '@/StarterIcon.vue';
 
@@ -56,7 +57,7 @@ function addOptionReasonId(value: string): string | undefined {
 }
 
 function optionText(template: string, option: ChoiceOption): string {
-  return template.replace('{option}', option.title ?? option.value);
+  return interpolatePackText(template, { option: option.title ?? option.value });
 }
 </script>
 

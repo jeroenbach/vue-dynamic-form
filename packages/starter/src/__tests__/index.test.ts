@@ -25,7 +25,7 @@ import { starterMetadata as starterMetadataFromModule } from '@/metadata';
 type Config = typeof api.starterMetadata;
 
 describe('package entry', () => {
-  it('exports exactly the ten runtime values the architecture lists', () => {
+  it('exports exactly the sixteen runtime values the architecture lists', () => {
     expect(api.StarterFormTemplate).toBeDefined();
     expect(api.StarterIcon).toBeDefined();
     expect(api.ReviewGroup).toBeDefined();
@@ -33,6 +33,12 @@ describe('package entry', () => {
     expect(api.AppButton).toBeDefined();
     expect(api.ChoiceArraySectionCard).toBeDefined();
     expect(api.focusFirstInvalid).toBeDefined();
+    expect(api.enStarterPack).toBeDefined();
+    expect(api.interpolatePackText).toBeDefined();
+    expect(api.resolvePackLocale).toBeDefined();
+    expect(api.resolvePackText).toBeDefined();
+    expect(api.starterMessages).toBeDefined();
+    expect(api.formatLocaleDate).toBeDefined();
     expect(Object.keys(api).sort()).toEqual([
       'AppButton',
       'ChoiceArraySectionCard',
@@ -40,11 +46,17 @@ describe('package entry', () => {
       'StarterFormTemplate',
       'StarterIcon',
       'SubmissionSuccess',
+      'enStarterPack',
       'extendMetadata',
       'focusFirstInvalid',
+      'formatLocaleDate',
+      'interpolatePackText',
+      'resolvePackLocale',
+      'resolvePackText',
       'starterIconNames',
+      'starterMessages',
       'starterMetadata',
-    ]);
+    ].sort());
   });
 
   it('builds the metadata from the exact module the catalogue is declared in', () => {

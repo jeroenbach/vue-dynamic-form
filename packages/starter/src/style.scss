@@ -113,6 +113,10 @@ $breakpoint-lg: 1024px; // widest grid utility tier
 }
 
 :root.dark {
+  /* native widgets (date picker icon, scrollbars) follow the dark skin even
+     when the host page does not set a color-scheme of its own */
+  color-scheme: dark;
+
   --sft-card-bg: #0f172b;
   --sft-card-border: #314158;
   --sft-muted-bg: #1d293d;
@@ -126,8 +130,10 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   --sft-placeholder: #62748e;
 
   --sft-input-bg: #0f172b;
-  /* input border deliberately stays light gray: the source has no dark
-     variant for the resting input border. Preserved as a faithful port. */
+  /* slate-600, one step lighter than the card border: inputs are interactive
+     and need a bit more presence than a passive card edge, while the light
+     gray-200 resting border read as a glowing white outline on the dark card */
+  --sft-input-border: #45556c;
   --sft-input-disabled-bg: #1d293d;
   --sft-input-disabled-text: #90a1b9;
 
@@ -135,6 +141,9 @@ $breakpoint-lg: 1024px; // widest grid utility tier
      headroom (8:1+), so these are not the same values as the light tokens */
   --sft-focus-visible: #38bdf8;
   --sft-focus-visible-choice: #a3b3ff;
+  /* sky-900: the dark shade-mirror of the light skin's sky-200 tint, the
+     same flip the danger ring below already makes */
+  --sft-focus-ring: #024a70;
 
   /* no dark variant in the source: the choice-card hover border stays indigo-300 in both modes */
   --sft-choice-grad-top: #1e1a4d;
@@ -884,6 +893,12 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   &:disabled {
     cursor: not-allowed;
     opacity: 0.4;
+
+    /* 40% fades much harder into a dark card than into a white one; a higher
+       floor keeps the control findable while still clearly muted */
+    :root.dark & {
+      opacity: 0.55;
+    }
   }
 }
 .sft-btn-default {

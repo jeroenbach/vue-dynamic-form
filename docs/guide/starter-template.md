@@ -1,6 +1,6 @@
 # The Starter Template
 
-Building your own template (the next chapters) gives you full control, but you don't have to start there. The starter template, `@bach.software/vue-dynamic-form-starter`, is a complete, ready-made template: hand it to `DynamicForm` and every field, group, array, choice, wizard, and review step in your metadata renders with a finished look. No CSS framework to install, no template to write yourself.
+Building your own template (the previous chapters) gives you full control, but you don't have to start there. The starter template, `@bach.software/vue-dynamic-form-starter`, is a complete, ready-made template: hand it to `DynamicForm` and every field, group, array, choice, wizard, and review step in your metadata renders with a finished look. No CSS framework to install, no template to write yourself.
 
 It is an installable dependency, not a scaffold you clone and detach from: you `pnpm add` it and keep it as a package. Everything stays overridable, so you can start with the full default rendering and replace exactly the parts your project needs.
 
@@ -57,9 +57,9 @@ Every interactive example in this documentation renders through the starter temp
 
 ## What you get
 
-- **17 field types**: text inputs (`text`, `email`, `tel`, `url`, `number`), pickers (`select`, `radio`, `date`, `time`, `datetime-local`), richer controls (`checkbox`, `password`, `textarea`, `file`), and the layout types `heading`, `grid`, and `wizardSummaryPage`. The full catalogue, with the exact value each type stores, is in [Starter Field Types](/reference/starter-field-types).
+- **18 field types**: text inputs (`text`, `email`, `tel`, `url`, `number`, `decimal`), pickers (`select`, `radio`, `date`, `time`, `datetime-local`), richer controls (`checkbox`, `password`, `textarea`, `file`), and the layout types `heading`, `grid`, and `wizardSummaryPage`. The full catalogue, with the exact value each type stores, is in [Starter Field Types](/reference/starter-field-types).
 - **Every structural shape**: plain groups (`children`), repeatable fields and sections (`maxOccurs > 1`), single and repeatable choices (`choice`), and multi-step wizards with a stepper, per-step validation, and a review page.
-- **Field properties** for texts and chrome: `description`, `helpText`, `placeholder`, `suffix`, `options`, and more at the root of a node, plus grouped properties per piece of chrome (`array`, `choicePicker`, `password`, `number`, `file`, `wizardTexts`, ...). Every built-in text has a property, so the template is fully translatable. All of them are listed in [Starter Field Properties](/reference/starter-field-properties).
+- **Field properties** for your content: `description`, `helpText`, `placeholder`, `suffix`, `options`, and more at the root of a node, plus grouped properties per control (`array`, `choicePicker`, `password`, `number`, `date`, `file`, ...). Chrome strings (wizard buttons, add/remove labels, aria texts) are not per-field properties: they come from the active [language pack](#translating-the-chrome-language-packs), so the template is fully translatable in one place. All properties are listed in [Starter Field Properties](/reference/starter-field-properties).
 - **Grid layout**: every container lays its children out in a responsive CSS grid, controlled per field with `columns`, `colSpan`, and `colStart`:
 
   ```ts
@@ -132,9 +132,116 @@ Three layers of customisation, each documented in the reference:
 
 3. **Add your own field types.** `extendMetadata` layers project-specific field types and properties on top of the catalogue, fully type-checked. The [Extending The Starter Template](/guide/extending-starter) chapter at the end of this guide walks through it with a live demo; the API is documented in [extendMetadata()](/reference/starter-extend-metadata).
 
+## Translating the chrome (language packs)
+
+Every piece of chrome the template renders (wizard buttons and progress text, array add/remove labels, the choice picker's add/limit text, the password toggle's aria labels, the select fallback placeholder, the file-upload button and empty-state texts, the optional tag) is written in English out of the box. A language pack translates all of it with one setting.
+
+A pack covers the template's chrome and nothing else. Your own content (field labels, descriptions, option names) stays exactly as you write it; the [Language Packs example](/examples/language-packs) shows how to translate that side too.
+
+### Selecting a pack
+
+Set `activePack` on `settings` (typed `StarterDynamicFormSettings`). Absent means English; switching the pack re-renders the chrome in place, with no remount and nothing the user typed lost:
+
+```ts
+import type { StarterDynamicFormSettings } from '@bach.software/vue-dynamic-form-starter';
+import { nlStarterPack } from './nlStarterPack'; // your own pack, see below
+
+const settings: StarterDynamicFormSettings = {
+  activePack: nlStarterPack,
+};
+```
+
+### Changing a single string
+
+A pack is a plain object, so a one-off text for one form is just a spread. This is also how you give one wizard its own submit label:
+
+```ts
+import { enStarterPack } from '@bach.software/vue-dynamic-form-starter';
+
+const settings: StarterDynamicFormSettings = {
+  activePack: {
+    ...enStarterPack,
+    wizardTexts: { ...enStarterPack.wizardTexts, submitButtonText: 'Complete registration' },
+  },
+};
+```
+
+Two small rules: a key a pack leaves out falls back to the built-in English text, and `password.strengthLabels` resolves per tier, so a pack that only sets `good` keeps the built-in labels for the other three tiers.
+
+### Authoring a custom pack
+
+A pack follows the `StarterLanguagePack` shape, the same one the shipped `enStarterPack` uses: one group per piece of chrome, plus a `messages` group for the validation texts. Strings keep their `{token}` placeholders:
+
+```ts
+import type { StarterLanguagePack } from '@bach.software/vue-dynamic-form-starter';
+
+export const nlStarterPack: StarterLanguagePack = {
+  locale: 'nl-NL',
+  optionalText: 'Optioneel',
+  wizardTexts: { nextButtonText: 'Volgende', stepText: 'Stap {current} van {total}' /* ... */ },
+  array: { addButtonText: 'Nog een toevoegen' /* ... */ },
+  // ...the other chrome groups
+  messages: { required: '{field} is verplicht.' /* ...all 18 rules */ },
+};
+```
+
+The [Language Packs example](/examples/language-packs#authoring-a-custom-pack) contains the complete Dutch pack, covering every chrome string and every validation message: copy it as the starting point for any language.
+
+### Binding vue-i18n (or any i18n library)
+
+`activePack` also accepts a lookup function `(key: string) => string | undefined`, so if you already use `vue-i18n` you can point the starter at your own `t()` and keep one translation source:
+
+```ts
+import { useI18n } from 'vue-i18n';
+
+const { t, te } = useI18n();
+
+const settings: StarterDynamicFormSettings = {
+  // Keys are the pack's own dot paths, e.g. 'wizardTexts.nextButtonText'.
+  activePack: key => (te(`starter.${key}`) ? t(`starter.${key}`) : undefined),
+  locale: 'nl-NL', // a function carries no locale of its own, so set it for number/date formatting
+};
+```
+
+Return `undefined` for a key you do not translate and the built-in English text is used. `password.strengthLabels` is asked per tier (`password.strengthLabels.weak` and so on) instead of once for the whole object.
+
+### Translated validation messages
+
+Validation messages go through `settings.messages`, and a pack carries its translations under its `messages` group. They are opt-in: spread `starterMessages(...)` into your settings, and nothing changes for a form that does not.
+
+```ts
+import { starterMessages } from '@bach.software/vue-dynamic-form-starter';
+
+const settings: StarterDynamicFormSettings = {
+  activePack: nlStarterPack,
+  messages: { ...starterMessages(nlStarterPack.messages) },
+};
+```
+
+`starterMessages()` with no argument returns the shipped English set, which reads better than the generic fallback text ("{field} is required." instead of "attendee.fullName is not valid."). Your own entry in `settings.messages` always wins over whatever the spread put there, and selecting a pack never changes validation text on its own. See [Customizing Messages](/guide/validation#customizing-messages) for the message format itself.
+
+### Locale-aware number formatting
+
+A `decimal` field displays and accepts numbers in the active locale's own convention: `1,234.56` under `en-US`, `1.234,56` under `nl-NL`, grouped while blurred and plain while you type. Use it for amounts a person types (money, measurements); pair it with a `fractionDigits`/`totalDigits` restriction for validation (the XSD facets this type is named after). The `number` type stays the browser's native spinner control, and `text` is never formatted, so a digit-restricted ID or account number keeps its exact shape. The locale comes from the active pack's `locale`; set the separate `locale` setting to decouple the two, for example English chrome with Dutch number formatting.
+
+The stored, validated value never changes: only what the user sees in the input does. The display also never hides stored digits: a value with more decimals than `fractionDigits` allows is shown in full next to its validation error, and a value with more significant digits than a float64 holds exactly (IDs, long account numbers) is shown ungrouped rather than with silently altered digits.
+
+A `decimal` field also renders with `inputmode="decimal"`, so phones show a numeric keyboard instead of the full text layout. One caveat: iOS's decimal layout has no minus key, so for a field that must accept negative values, override the field through the `decimal-input` slot and set your own `inputmode`.
+
+### Locale-aware date display
+
+The `date` field type already renders through the same native `<input type="date">` as any other text-mode field; this feature adds no new type, component, or slot. Three things to know about its locale behaviour:
+
+- **The stored value is always canonical.** A native date input's value is `YYYY-MM-DD` (ISO 8601), whatever locale the browser is set to.
+- **The editing display follows the browser/OS locale, not the pack.** The native control chooses its own on-screen date format from the user's own browser or operating system; a page cannot override it with the pack's locale tag. This is a limitation of the native control the template builds on, not a setting to flip.
+- **Read-only display follows the pack.** The exported `formatLocaleDate(value, locale, options?)` util formats a stored `YYYY-MM-DD` value under a given locale (`Intl.DateTimeFormat` under the hood, anchored to UTC so the result never shifts by a day depending on the server or browser's own timezone). Use it anywhere you render a stored date as plain text outside an editing control; the review step of the [Language Packs example](/examples/language-packs#how-it-works) is a worked usage.
+
+A `date` field also accepts an optional `date?: { min?, max? }` group property, forwarded as native `min`/`max` attributes, the same way `number?.min`/`max` already works. Keep in mind: **`xsd_minInclusive`/`xsd_maxInclusive` do not work on a `date` field.** Both rules coerce the value with `Number(...)`, which is always `NaN` for a date string, so a filled `date` field would permanently fail either restriction. Use the native `date?.min`/`max` bound instead for a real constraint; a violation there surfaces through the browser's own validity message, not a pack-translated one.
+
 ## Related
 
 - [Starter Template reference](/reference/starter-form-template): the complete API of the package
 - [Extending The Starter Template](/guide/extending-starter): adding project-specific field types with a live demo, at the end of this guide
 - [Build a Template](/guide/building-templates): writing a template from scratch instead
 - [Wizard](/examples/wizard#focus-management): the full focus-management sequence for wizard navigation
+- [Language Packs](/examples/language-packs): the live pack-switching demo and the complete Dutch worked example

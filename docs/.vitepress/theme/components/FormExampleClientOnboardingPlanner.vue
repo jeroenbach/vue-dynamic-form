@@ -3,7 +3,7 @@
 import type { ReviewGroupProps, TimelineItem } from '@bach.software/vue-dynamic-form-starter';
 import type { Metadata } from './AdvancedForm.vue';
 import { removeNullValues, useDynamicForm } from '@bach.software/vue-dynamic-form';
-import { SubmissionSuccess } from '@bach.software/vue-dynamic-form-starter';
+import { enStarterPack, SubmissionSuccess } from '@bach.software/vue-dynamic-form-starter';
 import { computed, onMounted, ref, watch } from 'vue';
 import AdvancedForm from './AdvancedForm.vue';
 
@@ -218,7 +218,6 @@ const metadata: Metadata[] = [
     wizard: true,
     fieldOptions: { label: formName },
     description: 'New client setup',
-    wizardTexts: { submitButtonText: 'Submit onboarding' },
     children: [
       {
         name: 'company',
@@ -500,6 +499,14 @@ watch(submitted, async (submittedValues) => {
 });
 // #endregion timeline
 
+// A one-off submit label for this form: spread the English pack and change the one string.
+const settings = {
+  activePack: {
+    ...enStarterPack,
+    wizardTexts: { ...enStarterPack.wizardTexts, submitButtonText: 'Submit onboarding' },
+  },
+};
+
 // #region Helper methods
 function reset() {
   resetForm();
@@ -536,7 +543,7 @@ function onSubmit(event?: Event) {
         It highlights reusable templates, grouped fields, repeatable contacts, a repeatable choice of systems shown and submitted in the order they were added, mutually exclusive launch paths, and computed fields that become required only when they matter.
       </p>
     </div>
-    <AdvancedForm v-if="!submitted" :metadata @submit="onSubmit" />
+    <AdvancedForm v-if="!submitted" :metadata :settings @submit="onSubmit" />
     <SubmissionSuccess
       v-else
       :title="`Onboarding kicked off for ${submitted?.company?.companyName}`"

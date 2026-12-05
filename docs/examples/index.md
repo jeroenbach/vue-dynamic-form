@@ -15,6 +15,12 @@ Each page focuses on one capability of the library, with the smallest form that 
 - [Reactive Fields](/examples/reactive-fields): options loaded from an external source
 - [Validation](/examples/validation): restrictions, async checks, password strength, and cross-field rules
 
+## Starter Template
+
+Capabilities of the starter template itself, rather than the form engine.
+
+- [Language Packs](/examples/language-packs): translating the starter template's chrome and validation messages, with a live English/Dutch switch
+
 ## Full Examples
 
 Complete, production-style forms that combine the features above into one realistic page.

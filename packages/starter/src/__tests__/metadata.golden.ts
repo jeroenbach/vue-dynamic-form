@@ -1,4 +1,5 @@
 import type { WizardGotoStepOptions } from '@bach.software/vue-dynamic-form';
+import type { StarterLanguagePack, StarterPackLookup } from '@/languagePack';
 
 /** Independently written value types of the built-in catalogue. Drift in the source types must fail a test. */
 export interface GoldenValueTypes {
@@ -12,6 +13,7 @@ export interface GoldenValueTypes {
   'textarea': string
   'radio': string
   'number': string
+  'decimal': string
   'email': string
   'tel': string
   'url': string
@@ -31,6 +33,7 @@ export interface GoldenFieldProperties {
   dependentOnMessage?: string
   placeholder?: string
   suffix?: string
+  autocomplete?: string
   options?: { key: string, value: string }[]
   iconName?: string
   columns?: GoldenResponsive<1 | 2 | 3 | 4 | 5 | 6>
@@ -43,25 +46,13 @@ export interface GoldenFieldProperties {
     itemNamePlural?: string
     itemFieldForTitle?: string
     noItemsMessage?: string
-    noItemsTitle?: string
-    addButtonText?: string
-    addFirstButtonText?: string
-    newItemTitle?: string
-    removeButtonText?: string
-    removeAriaLabel?: string
   }
   choicePicker?: {
     show?: boolean
-    addButtonText?: string
-    limitReachedText?: string
-    ariaLabel?: string
     description?: string
   }
   password?: {
     showStrengthBar?: boolean
-    strengthLabels?: { weak?: string, fair?: string, good?: string, strong?: string }
-    showAriaLabel?: string
-    hideAriaLabel?: string
   }
   checkbox?: {
     falseAsUndefined?: boolean
@@ -71,23 +62,16 @@ export interface GoldenFieldProperties {
     max?: number
     step?: number
   }
+  date?: {
+    min?: string
+    max?: string
+  }
   file?: {
     accept?: string
-    clearAriaLabel?: string
   }
   wizardSummary?: {
     groups?: { title: string, rows: [label: string, value: string][], editButtonText?: string, dataTestid?: string }[]
     confirmation?: string
-    confirmationTitle?: string
-  }
-  wizardTexts?: {
-    submitButtonText?: string
-    nextButtonText?: string
-    prevButtonText?: string
-    stepText?: string
-    stepperAriaLabel?: string
-    stepAriaLabel?: string
-    stepErrorsText?: string
   }
 }
 
@@ -99,8 +83,9 @@ export interface GoldenSlotProperties {
 /** Independently written settings properties of the built-in catalogue. */
 export interface GoldenSettingsProperties {
   showRequiredOrOptional?: 'optional' | 'required'
-  optionalText?: string
   showValidState?: boolean
+  activePack?: StarterLanguagePack | StarterPackLookup
+  locale?: string
 }
 
 type IsEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;

@@ -1,5 +1,6 @@
 import type { GetDynamicFormSettingsType, GetMetadataType, WizardGotoStepOptions } from '@bach.software/vue-dynamic-form';
 import type { StarterIconName } from '@/icons';
+import type { StarterLanguagePack, StarterPackLookup } from '@/languagePack';
 import type { Props as ReviewGroupProps } from '@/ReviewGroup.vue';
 import { defineMetadata } from '@bach.software/vue-dynamic-form';
 
@@ -24,6 +25,14 @@ export interface StarterValueTypes {
   'radio': string
   /** Native number input. The model stays a string, never a coerced JS number; see `number`'s group property for its native min/max/step hints. */
   'number': string
+  /**
+   * Locale-aware numeric amount (money, measurements): grouped with the locale's own decimal
+   * separator while blurred, plain while editing. The model always stays the canonical,
+   * period-decimal string the `fractionDigits`/`totalDigits` restriction rules validate. Named
+   * after `xs:decimal`, the XSD type those facets belong to. Prefer `number` only when the
+   * native spinner control is wanted.
+   */
+  'decimal': string
   /** Text input for an email address (native `type="email"`). */
   'email': string
   /** Text input for a phone number (native `type="tel"`). */
@@ -62,6 +71,13 @@ export interface StarterFieldProperties {
   placeholder?: string
   /** Short unit label shown right after the input, e.g. "min". */
   suffix?: string
+  /**
+   * Native `autocomplete` attribute, forwarded to the input. Browsers and password managers
+   * read it to decide what to suggest. Set it to stop a wrong guess: e.g. `'new-password'` on
+   * a registration password field, and `'off'` on the text field right above it, which a
+   * password manager would otherwise treat as the username.
+   */
+  autocomplete?: string
   /** The choices of a `select` or `radio` field: `key` is the stored value, `value` is the text the user sees. */
   options?: { key: string, value: string }[]
   /** Icon shown on this field's choice picker card, one of the built-in starter icons. */
@@ -82,8 +98,9 @@ export interface StarterFieldProperties {
   hide?: boolean
 
   /**
-   * Chrome and texts of a repeatable field or section. The item texts (`newItemTitle`,
-   * `removeButtonText`, `removeAriaLabel`) are also read by repeatable-choice items.
+   * Content of a repeatable field or section. These are your own words (the thing being
+   * repeated), not chrome: the chrome sentences around them ("Add another {itemName}",
+   * "No {itemNamePlural} added yet") come from the active language pack.
    */
   array?: {
     /** What one item is called (e.g. "contact"); used in default button and title texts. */
@@ -94,18 +111,6 @@ export interface StarterFieldProperties {
     itemFieldForTitle?: string
     /** Hint shown under the empty-state title of a repeatable section. */
     noItemsMessage?: string
-    /** Empty-state title of a repeatable section. Defaults to "No {itemNamePlural} added yet". */
-    noItemsTitle?: string
-    /** Label of the add buttons of a repeatable field. Defaults to "Add {itemName}" or "Add another". */
-    addButtonText?: string
-    /** Label of the empty-state add button of a repeatable section. Defaults to "Add a {itemName}". */
-    addFirstButtonText?: string
-    /** Placeholder title of a repeater card without a title value. Defaults to "New {itemName}". */
-    newItemTitle?: string
-    /** Label of the remove buttons of a repeatable field. Defaults to "Remove". */
-    removeButtonText?: string
-    /** Aria label of a repeater card's remove button; `{number}` is the item number. Defaults to "Remove item {number}". */
-    removeAriaLabel?: string
   }
 
   /**
@@ -113,23 +118,16 @@ export interface StarterFieldProperties {
    * bar of a repeatable choice). Named `choicePicker` because the core engine already owns the
    * `choice` property (the branches themselves).
    *
-   * `show`, `addButtonText`, `limitReachedText`, and `ariaLabel` configure the picker as a whole
-   * and belong on the parent choice field. `description` is different: it is set on a branch
-   * itself (like the item texts under `array`), and overrides that one branch's card text,
-   * falling back to the branch's own `description` when unset. Use it when the picker card
-   * should pitch the option in different words than the fuller explanation shown in the branch
-   * body once it's selected, e.g. a short pitch on the card ("Fastest to launch") versus a
-   * longer explanation once picked.
+   * `show` configures the picker as a whole and belongs on the parent choice field.
+   * `description` is different: it is set on a branch itself, and overrides that one branch's
+   * card text, falling back to the branch's own `description` when unset. Use it when the
+   * picker card should pitch the option in different words than the fuller explanation shown
+   * in the branch body once it's selected, e.g. a short pitch on the card ("Fastest to
+   * launch") versus a longer explanation once picked.
    */
   choicePicker?: {
     /** Renders the picker; without it an explicit choice shows no selection UI of its own. */
     show?: boolean
-    /** Label of a branch's add button; `{option}` is the branch title. Defaults to "Add {option}". */
-    addButtonText?: string
-    /** Helper text next to a disabled add button; `{option}` is the branch title. Defaults to "The limit for {option} has been reached.". */
-    limitReachedText?: string
-    /** Aria label of the radiogroup when the field has no label. Defaults to "Choose an option". */
-    ariaLabel?: string
     /** Set on a branch to override its own picker-card description; falls back to the branch's `description`. */
     description?: string
   }
@@ -138,12 +136,6 @@ export interface StarterFieldProperties {
   password?: {
     /** Shows a strength bar under the input that rates the typed password. */
     showStrengthBar?: boolean
-    /** Labels of the strength bar tiers. Default to "Weak", "Fair", "Good" and "Strong". */
-    strengthLabels?: { weak?: string, fair?: string, good?: string, strong?: string }
-    /** Aria label of the visibility toggle while the password is hidden. Defaults to "Show password". */
-    showAriaLabel?: string
-    /** Aria label of the visibility toggle while the password is visible. Defaults to "Hide password". */
-    hideAriaLabel?: string
   }
 
   /** Extras of a `checkbox` field. */
@@ -166,12 +158,23 @@ export interface StarterFieldProperties {
     step?: number
   }
 
+  /**
+   * Native bound hints of a `date` field, forwarded as plain `min`/`max` attributes (`YYYY-MM-DD`,
+   * matching the native control's own value format). Like `number?.min`/`max`, these are affordance
+   * only: a violation surfaces through the browser's own validity message, not a pack-translated
+   * one, and they do not enforce anything on submit. `xsd_minInclusive`/`xsd_maxInclusive` do not
+   * compose with a `date` field (the engine coerces the value with `Number()`, which is always
+   * `NaN` for a date string), so use this property for a real date bound instead of a restriction.
+   */
+  date?: {
+    min?: string
+    max?: string
+  }
+
   /** Extras of a `file` field. */
   file?: {
     /** Native accept filter forwarded to the input, e.g. ".pdf,.doc,.docx". */
     accept?: string
-    /** Aria label of the clear button; `{name}` is the chosen filename. Defaults to "Remove {name}". */
-    clearAriaLabel?: string
   }
 
   /** The review page of a wizard (a `wizardSummaryPage` field). */
@@ -180,29 +183,6 @@ export interface StarterFieldProperties {
     groups?: ReviewGroupProps[]
     /** Confirmation text shown in a highlighted box above the submit button. Without it the box is not shown. */
     confirmation?: string
-    /** Heading above `confirmation`. Defaults to "Ready to submit?". */
-    confirmationTitle?: string
-  }
-
-  /**
-   * Texts of the wizard chrome, set on the wizard field itself. Named `wizardTexts` because
-   * the core engine already owns the `wizard` property (the wizard marker and config).
-   */
-  wizardTexts?: {
-    /** Label of the submit button on the last page. */
-    submitButtonText?: string
-    /** Label of the next button. Defaults to "Continue". */
-    nextButtonText?: string
-    /** Label of the back button. Defaults to "Back". */
-    prevButtonText?: string
-    /** Progress line; `{current}` and `{total}` are the step numbers. Defaults to "Step {current} of {total}". */
-    stepText?: string
-    /** Aria label of the step navigation. Defaults to "Progress". */
-    stepperAriaLabel?: string
-    /** Aria label of a single step button; `{number}` and `{title}` are the step number and title. Defaults to "Step {number}: {title}". */
-    stepAriaLabel?: string
-    /** Message shown above the footer on the last step when any step has errors. Defaults to "Some steps still contain errors. Fix the steps marked in red before submitting.". */
-    stepErrorsText?: string
   }
 }
 
@@ -214,10 +194,22 @@ export interface StarterSlotProperties {
 export interface StarterSettingsProperties {
   /** Tag the fields that are optional, or tag the ones that are required. */
   showRequiredOrOptional?: 'optional' | 'required'
-  /** Tag text next to a non-required field label when `showRequiredOrOptional` is `'optional'`. Defaults to "Optional". */
-  optionalText?: string
   /** Marks a touched, valid input with a success border and a `data-field-state` attribute. */
   showValidState?: boolean
+  /**
+   * The language pack supplying every chrome string the template renders (wizard buttons,
+   * array/choice text, password aria labels, select/file texts, the optional tag). A static `StarterLanguagePack`
+   * object, or a lookup function (e.g. a `vue-i18n` `t()` call) returning `undefined` for a
+   * key it does not translate. Absent means English, the package's own built-in defaults.
+   */
+  activePack?: StarterLanguagePack | StarterPackLookup
+  /**
+   * BCP 47 tag (e.g. `'en-US'`, `'nl-NL'`) driving locale-aware number and date display.
+   * Defaults to the active pack's own `locale` (or `'en-US'` with no pack active); set this to
+   * decouple number/date formatting from the chrome-string pack, e.g. English chrome with
+   * Dutch number formatting.
+   */
+  locale?: string
 }
 
 /** The built-in starter field types and their extended properties. */

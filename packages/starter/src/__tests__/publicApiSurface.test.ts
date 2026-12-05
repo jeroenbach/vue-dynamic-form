@@ -24,7 +24,7 @@ const valueExports = collect(/export\s*\{([^}]+)\}\s*from/g).sort();
 const typeExports = collect(/export\s+type\s*\{([^}]+)\}\s*from/g).sort();
 
 describe('public api surface matches the architecture exactly', () => {
-  it('exports exactly the ten runtime values', () => {
+  it('exports exactly the sixteen runtime values', () => {
     expect(valueExports).toEqual([
       'AppButton',
       'ChoiceArraySectionCard',
@@ -32,9 +32,15 @@ describe('public api surface matches the architecture exactly', () => {
       'StarterFormTemplate',
       'StarterIcon',
       'SubmissionSuccess',
+      'enStarterPack',
       'extendMetadata',
       'focusFirstInvalid',
+      'formatLocaleDate',
+      'interpolatePackText',
+      'resolvePackLocale',
+      'resolvePackText',
       'starterIconNames',
+      'starterMessages',
       'starterMetadata',
     ].sort());
   });
@@ -44,6 +50,8 @@ describe('public api surface matches the architecture exactly', () => {
       'AppButtonProps',
       'ChoiceOption',
       'StarterIconName',
+      'StarterLanguagePack',
+      'StarterPackLookup',
       'GridColumnCount',
       'Responsive',
       'StarterDynamicFormSettings',

@@ -15,6 +15,7 @@ Structural shapes are not types: plain groups (`children`), repeatable fields an
 | [`textarea`](#textarea)                                 | auto-growing multi-line input             | `string`               |
 | [`radio`](#radio)                                       | radio button group                        | `string`               |
 | [`number`](#number)                                     | native number input                       | `string`               |
+| [`decimal`](#decimal)                                   | locale-formatted number input             | `string`               |
 | [`email`](#text-and-the-other-text-mode-types)          | native email input                        | `string`               |
 | [`tel`](#text-and-the-other-text-mode-types)            | native telephone input                    | `string`               |
 | [`url`](#text-and-the-other-text-mode-types)            | native URL input                          | `string`               |
@@ -81,6 +82,23 @@ const duration = {
   restriction: { minInclusive: 0, maxInclusive: 240 },
 };
 ```
+
+For amounts a person types (money, measurements), prefer [`decimal`](#decimal): it formats under the active locale, while `number` keeps the browser's own spinner control.
+
+## `decimal`
+
+A locale-aware number input for human-typed amounts, named after `xs:decimal` (the XSD type the `fractionDigits`/`totalDigits` facets belong to). The value shows grouped with the locale's own decimal separator while blurred (`1,234.56` under `en-US`, `1.234,56` under `nl-NL`) and as plain, ungrouped text while focused; phones get a numeric keyboard via `inputmode="decimal"`. The model always stays the canonical, period-decimal `string`, so validation and submission are locale-independent. The locale follows the active language pack, or the separate `locale` setting; see [Locale-aware number formatting](/guide/starter-template#locale-aware-number-formatting).
+
+```ts
+const price = {
+  name: 'price',
+  type: 'decimal',
+  suffix: '€',
+  restriction: { fractionDigits: 2, totalDigits: 8 },
+};
+```
+
+The restriction is optional: the type alone opts into locale formatting. Keep digit-restricted IDs and account numbers on `text`, which never formats.
 
 ## `date`, `time`, and `datetime-local`
 

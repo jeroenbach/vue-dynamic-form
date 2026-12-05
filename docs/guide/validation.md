@@ -65,7 +65,7 @@ const settings = {
 };
 ```
 
-The full key list is in [Message Overrides](/reference/dynamic-form#message-overrides).
+The full key list is in [Message Overrides](/reference/dynamic-form#message-overrides). The starter template ships ready-made message sets (a polished English one, and translated ones through its language packs) that spread into this same `messages` object; see [Translated validation messages](/guide/starter-template#translated-validation-messages).
 
 ## Interactive Example
 

@@ -12,6 +12,9 @@ import {
   gridLayoutExample,
   iconOverrideExample,
   localizationExample,
+  packLocaleExample,
+  packLookupExample,
+  packTweakExample,
   plainExample,
   radioExample,
   settingsExample,
@@ -71,8 +74,17 @@ export const Radio: Story = { args: radioExample };
 /** The file type (prototype.html#file): empty and required, already holding a file, and disabled, side by side. Submit to see the empty field's error state. */
 export const File: Story = { args: fileExample };
 
-/** Every built-in label on repeatable chrome, explicit-choice add buttons, and the password strength bar, overridden with Dutch text to prove they translate. */
+/** A Dutch language pack: one activePack setting translates the repeatable chrome, the choice add buttons, the password strength bar, and (via starterMessages) the validation text. */
 export const Localization: Story = { args: localizationExample };
+
+/** activePack as a lookup function (key) => string | undefined, the shape a vue-i18n t() plugs into; untranslated keys fall back to the built-in English text. */
+export const LocalizationLookupFunction: Story = { args: packLookupExample };
+
+/** A one-off text for one form: spread the English pack and change a single string. */
+export const LocalizationSingleString: Story = { args: packTweakExample };
+
+/** The locale setting decouples number formatting from the chrome language: English chrome with Dutch (1.234,56) number formatting. */
+export const LocalizationNumberLocale: Story = { args: packLocaleExample };
 
 /** The post-submit screen (prototype.html#success), the one loading state in the package: a mixed done/pending timeline and the spinning loader glyph on the pending item. Rendered standalone, outside DynamicForm, since the engine never dispatches to it. */
 export const Success = {
