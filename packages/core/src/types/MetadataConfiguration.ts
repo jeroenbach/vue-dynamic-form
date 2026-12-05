@@ -18,3 +18,10 @@ export interface MetadataConfiguration {
   /** Maps each field type name to the value type it holds (e.g. `text: string`). */
   valueTypes: Record<string, any>
 }
+
+/**
+ * The value type declared for field type `K` in a value-type map, or `unknown`
+ * when the map has no entry for it. Used wherever a field's declared value type
+ * is looked up (template slot typing, `computedProps` value typing).
+ */
+export type FieldValueOf<ValueTypes, K> = K extends keyof ValueTypes ? ValueTypes[K] : unknown;

@@ -62,7 +62,7 @@ const metadata: Metadata[] = [
           field.options = optionStore.industry;
 
           // Load the teamSize options, depending on the selected industry
-          emit('loadOptions', 'teamSize', { industry: value.value as string });
+          emit('loadOptions', 'teamSize', { industry: value.value });
         }],
       },
       {

@@ -21,6 +21,8 @@ A type map where each key is a field type name and each value is the type of `fi
 
 Each key generates a pair of slots: `#text` (wrapper) and `#text-input` (raw input), with `fieldContext.value` typed as the corresponding value. Use `never` for display-only types (headings, separators, info panels) — they get no `-input` slot and `fieldContext.value` is typed as `never`.
 
+The same map types the `value` parameter of `computedProps` in a metadata tree typed with `GetMetadataType`: a field with `type: 'text'` receives `Ref<string | undefined>`, a field that sets `maxOccurs` additionally allows the array form (the engine repeats it only when `maxOccurs` is greater than 1), and a node without a `type` keeps `Ref<unknown>`.
+
 ```ts
 defineMetadata<{
   text: string // fieldContext.value is Ref<string> in #text and #text-input

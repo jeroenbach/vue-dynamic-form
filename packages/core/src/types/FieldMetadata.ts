@@ -395,17 +395,37 @@ export type FieldMetadata<
    * is re-computed every time the value changes. If you don't use it, a change in value will not re-trigger the reactivity of the computed.
    * @returns A transformed FieldMetadata
    */
-  computedProps?: ((
-    thisField: ComputedPropsFieldType<ExtendedFieldTypes, ExtendedProperties>,
-    fieldValue: Ref<unknown>,
-    childFields: Ref<ReadOnlyFieldType<ExtendedFieldTypes, ExtendedProperties>[]>,
-  ) => void)[]
+  computedProps?: ComputedPropsFunction<ExtendedFieldTypes, ExtendedProperties>[]
   /**
    * Normally the computedProps are not re-calculate if a child value changes. If you need this functionality, you can enable this by
    * setting this property to true.
    */
   computeOnChildValueChange?: boolean
 } & ExtendedProperties;
+
+/**
+ * One `computedProps` function. See `FieldMetadata.computedProps`.
+ *
+ * Declared as a method and then extracted on purpose: TypeScript compares method
+ * parameters more loosely than arrow-function parameters. That looseness keeps
+ * metadata trees typed with `GetMetadataType`, whose functions receive narrower
+ * parameters, assignable to a prop declared as plain `FieldMetadata`.
+ *
+ * `fieldValue` is `any` on purpose, not `unknown`: those narrowed trees type it
+ * as e.g. `Ref<string | undefined>`, and a `Ref` is only interchangeable with a
+ * `Ref<any>`, never with a `Ref<unknown>`.
+ */
+export type ComputedPropsFunction<
+  ExtendedFieldTypes extends string = string,
+  ExtendedProperties extends object = object,
+> = {
+  // eslint-disable-next-line ts/method-signature-style -- the method syntax is load-bearing here, see the comment above
+  fn(
+    thisField: ComputedPropsFieldType<ExtendedFieldTypes, ExtendedProperties>,
+    fieldValue: Ref<any>,
+    childFields: Ref<ReadOnlyFieldType<ExtendedFieldTypes, ExtendedProperties>[]>,
+  ): void
+}['fn'];
 
 /** Per-wizard navigation gating. `wizard: true` resolves to `{ allowForwardJump: false, validateOnJump: true }`. */
 export interface WizardConfig {

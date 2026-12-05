@@ -7,7 +7,7 @@ import type { FieldContext as _FieldContext } from 'vee-validate';
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
 import type { DynamicFormSettings } from '@/types/DynamicFormSettings';
 import type { ReadOnlyFieldType, WizardConfig, WizardGotoStepOptions } from '@/types/FieldMetadata';
-import type { MetadataConfiguration } from '@/types/MetadataConfiguration';
+import type { FieldValueOf, MetadataConfiguration } from '@/types/MetadataConfiguration';
 import { computed, useAttrs } from 'vue';
 import { camelize } from '@/utils/camelize';
 
@@ -101,9 +101,7 @@ export interface ItemAttributes<
    * The extended vee-validate field context from useField.
    * Includes a `hasValue` computed that is true when this field or any descendant has a value.
    */
-  fieldContext: FieldContext<FieldType extends keyof TMetadataConfiguration['valueTypes']
-    ? TMetadataConfiguration['valueTypes'][FieldType]
-    : unknown>
+  fieldContext: FieldContext<FieldValueOf<TMetadataConfiguration['valueTypes'], FieldType>>
 }
 
 /** Slot props for an array wrapper slot (`<type>-array` / `default-array`). */
