@@ -6,10 +6,15 @@ import ChoiceCard from '@/ChoiceCard.vue';
 import SectionCard from '@/SectionCard.vue';
 import StarterIcon from '@/StarterIcon.vue';
 
+/** One selectable card in a choice picker. */
 export interface ChoiceOption {
+  /** The value stored when this option is picked (the choice branch's `name`). */
   value: string
+  /** Title shown on the card. */
   title?: string
+  /** Short text shown under the title. */
   description?: string
+  /** Icon shown on the card, one of the built-in starter icons. */
   icon?: StarterIconName
   /** Excludes this one card from arrow-key roving and from ever holding the group's single tabindex="0" seat. */
   disabled?: boolean

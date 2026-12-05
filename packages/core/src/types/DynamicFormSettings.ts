@@ -1,5 +1,9 @@
 import type { ValidationMessage } from '@/types/ValidationMessage';
 
+/**
+ * The provide/inject key under which `DynamicForm` shares its settings with all
+ * fields inside it. Use it with `inject()` if your own component needs the settings.
+ */
 export const dynamicFormSettingsKey = Symbol('dynamicFormSettings');
 
 export type DynamicFormSettings<

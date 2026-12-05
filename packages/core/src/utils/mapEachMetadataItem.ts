@@ -18,6 +18,11 @@ export function mapEachMetadataItem<
   metadata: FieldMetadata<ExtendedFieldTypes, ExtendedProperties>[],
   callbackFunc: (item: FieldMetadata<ExtendedFieldTypes, ExtendedProperties>) => FieldMetadata<ExtendedFieldTypes, ExtendedProperties>,
 ): FieldMetadata<ExtendedFieldTypes, ExtendedProperties>[];
+/**
+ * Single-node variant: walks one `FieldMetadata` tree (visiting `children` and `choice`),
+ * applies `callbackFunc` to every node, and returns the transformed root node.
+ * The callback receives a shallow clone, so the original metadata is not changed.
+ */
 export function mapEachMetadataItem<
   ExtendedFieldTypes extends string = string,
   ExtendedProperties extends object = object,

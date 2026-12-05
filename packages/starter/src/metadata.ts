@@ -4,24 +4,37 @@ import type { Props as ReviewGroupProps } from '@/ReviewGroup.vue';
 import { defineMetadata } from '@bach.software/vue-dynamic-form';
 
 export interface StarterValueTypes {
+  /** The review page of a wizard: shows the answers from earlier pages. Configure it via the `wizardSummary` property. */
   'wizardSummaryPage': never
+  /** A heading with an optional `description`; holds no value. */
   'heading': never
   /** A bare layout container: renders its children in a plain CSS-grid div, no card chrome. */
   'grid': never
+  /** Single-line text input. */
   'text': string
+  /** Dropdown; its choices come from the `options` property. */
   'select': string
+  /** Checkbox toggle storing `true`/`false`; see `checkbox.falseAsUndefined` to store `undefined` instead of `false`. */
   'checkbox': boolean | undefined
+  /** Password input with a visibility toggle; see the `password` group property for its extras. */
   'password': string
+  /** Multi-line text input. */
   'textarea': string
   /** Flat, mutually exclusive option list rendered as radio buttons; reuses the root `options` property `select` also reads. */
   'radio': string
   /** Native number input. The model stays a string, never a coerced JS number; see `number`'s group property for its native min/max/step hints. */
   'number': string
+  /** Text input for an email address (native `type="email"`). */
   'email': string
+  /** Text input for a phone number (native `type="tel"`). */
   'tel': string
+  /** Text input for a web address (native `type="url"`). */
   'url': string
+  /** Native date picker; the value is a string like `2026-12-03`. */
   'date': string
+  /** Native time picker; the value is a string like `14:30`. */
   'time': string
+  /** Native date and time picker; the value is a string like `2026-12-03T14:30`. */
   'datetime-local': string
   /** Single-file upload; `undefined` when no file is held. */
   'file': File | undefined
@@ -39,13 +52,19 @@ export type Responsive<T> = T | { base?: T, md?: T, lg?: T };
 export type GridColumnCount = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface StarterFieldProperties {
+  /** Explaining text shown under the input, or as the description of a section, heading or choice card. */
   description?: string
+  /** Short description of a wizard page, shown under its step title in the stepper. */
   helpText?: string
+  /** When set, this message is shown in place of the input. Useful when a field only becomes relevant after another answer; set it conditionally with `computedProps`. */
   dependentOnMessage?: string
+  /** Placeholder text shown inside the input while it is empty. */
   placeholder?: string
   /** Short unit label shown right after the input, e.g. "min". */
   suffix?: string
+  /** The choices of a `select` or `radio` field: `key` is the stored value, `value` is the text the user sees. */
   options?: { key: string, value: string }[]
+  /** Icon shown on this field's choice picker card, one of the built-in starter icons. */
   iconName?: StarterIconName
   /**
    * Number of equal columns of this field's children grid: a `type: 'grid'` field, or any
@@ -57,7 +76,9 @@ export interface StarterFieldProperties {
   colSpan?: Responsive<GridColumnCount | 'full'>
   /** Parent-grid column line this field starts on, e.g. to leave the rest of a row empty. A bare value applies from the 768px tier up. */
   colStart?: Responsive<GridColumnCount>
+  /** Disables the input so the user cannot change it. */
   disabled?: boolean
+  /** Hides the field from view while keeping it (and its value) in the form. */
   hide?: boolean
 
   /**
@@ -65,10 +86,13 @@ export interface StarterFieldProperties {
    * `removeButtonText`, `removeAriaLabel`) are also read by repeatable-choice items.
    */
   array?: {
+    /** What one item is called (e.g. "contact"); used in default button and title texts. */
     itemName?: string
+    /** Plural of `itemName` (e.g. "contacts"); used in default empty-state texts. */
     itemNamePlural?: string
     /** Name of the child field whose value titles each repeater card. */
     itemFieldForTitle?: string
+    /** Hint shown under the empty-state title of a repeatable section. */
     noItemsMessage?: string
     /** Empty-state title of a repeatable section. Defaults to "No {itemNamePlural} added yet". */
     noItemsTitle?: string
@@ -112,6 +136,7 @@ export interface StarterFieldProperties {
 
   /** Extras of a `password` field. */
   password?: {
+    /** Shows a strength bar under the input that rates the typed password. */
     showStrengthBar?: boolean
     /** Labels of the strength bar tiers. Default to "Weak", "Fair", "Good" and "Strong". */
     strengthLabels?: { weak?: string, fair?: string, good?: string, strong?: string }
@@ -133,8 +158,11 @@ export interface StarterFieldProperties {
    * them with a matching `restriction` (`minInclusive`/`maxInclusive`) for real validation.
    */
   number?: {
+    /** Lowest value the native spinner offers. */
     min?: number
+    /** Highest value the native spinner offers. */
     max?: number
+    /** Amount the native spinner changes per click, e.g. `0.5`. */
     step?: number
   }
 
@@ -150,6 +178,7 @@ export interface StarterFieldProperties {
   wizardSummary?: {
     /** One card per review group, rendered through the standalone `ReviewGroup` component. */
     groups?: ReviewGroupProps[]
+    /** Confirmation text shown in a highlighted box above the submit button. Without it the box is not shown. */
     confirmation?: string
     /** Heading above `confirmation`. Defaults to "Ready to submit?". */
     confirmationTitle?: string
@@ -160,6 +189,7 @@ export interface StarterFieldProperties {
    * the core engine already owns the `wizard` property (the wizard marker and config).
    */
   wizardTexts?: {
+    /** Label of the submit button on the last page. */
     submitButtonText?: string
     /** Label of the next button. Defaults to "Continue". */
     nextButtonText?: string
@@ -182,6 +212,7 @@ export interface StarterSlotProperties {
 }
 
 export interface StarterSettingsProperties {
+  /** Tag the fields that are optional, or tag the ones that are required. */
   showRequiredOrOptional?: 'optional' | 'required'
   /** Tag text next to a non-required field label when `showRequiredOrOptional` is `'optional'`. Defaults to "Optional". */
   optionalText?: string
