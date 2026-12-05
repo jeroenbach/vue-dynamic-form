@@ -17,6 +17,11 @@ export interface Props extends /* @vue-ignore */ SectionCardProps {
   /** Label of the empty-state add button. Defaults to "Add a {itemsName}". */
   addFirstButtonText?: string
   dataTestid?: string
+  /**
+   * Wraps occurrences in `.sft-readonly-items` with no add/remove affordance; an empty
+   * collection shows the `—` placeholder instead of the editable empty-state card.
+   */
+  readonly?: boolean
 }
 
 defineProps<Props>();
@@ -29,7 +34,13 @@ defineEmits<{ addItem: [] }>();
     :tag="`${itemsCount} ${itemsCount === 1 ? (itemsName ?? 'item') : (itemsNamePlural ?? 'items')}`"
   >
     <template #default>
-      <div v-if="itemsCount === 0" class="sft-span-full sft-empty">
+      <p v-if="readonly && itemsCount === 0" class="sft-readonly-value is-empty sft-span-full">
+        —
+      </p>
+      <div v-else-if="readonly" class="sft-readonly-items sft-span-full">
+        <slot />
+      </div>
+      <div v-else-if="itemsCount === 0" class="sft-span-full sft-empty">
         <StarterIcon class="sft-empty-icon" name="grid" :size="32" />
         <p class="sft-empty-title">
           {{ noItemsTitle ?? `No ${itemsNamePlural ?? 'items'} added yet` }}
@@ -44,7 +55,7 @@ defineEmits<{ addItem: [] }>();
       </div>
       <slot v-else />
     </template>
-    <template #footer>
+    <template v-if="!readonly" #footer>
       <div class="sft-array-footer">
         <AppButton :disabled="!canAddItems" :dataTestid="dataTestid ? `${dataTestid}-add-button` : undefined" @click="$emit('addItem')">
           <StarterIcon name="plus" />

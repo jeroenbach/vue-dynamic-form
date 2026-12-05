@@ -22,6 +22,8 @@ export interface Props {
   colSpan?: Responsive<GridColumnCount | 'full'>
   /** Parent-grid column line this field starts on; the `colStart` field property. */
   colStart?: Responsive<GridColumnCount>
+  /** Wraps occurrences in `.sft-readonly-items` instead of the editable items grid; an empty array shows the `—` placeholder instead. */
+  readonly?: boolean
 }
 
 const { itemsName = 'item', itemsNamePlural = 'items', addButtonText = 'Add another' } = defineProps<Props>();
@@ -51,10 +53,13 @@ defineEmits<{
       </span>
     </header>
 
-    <div class="sft-grid sft-array-items" :class="gridColumnsClasses(columns)">
+    <p v-if="readonly && !itemsLength" class="sft-readonly-value is-empty">
+      —
+    </p>
+    <div v-else :class="readonly ? 'sft-readonly-items' : ['sft-grid', 'sft-array-items', gridColumnsClasses(columns)]">
       <slot />
     </div>
-    <div class="sft-array-footer">
+    <div v-if="!readonly" class="sft-array-footer">
       <AppButton
         v-if="canAddItems"
         :label="addButtonText"

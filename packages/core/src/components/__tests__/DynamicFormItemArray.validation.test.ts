@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { configure } from 'vee-validate';
 import { afterEach, describe, expect, it } from 'vitest';
 import TestForm from '@/examples/TestForm.vue';
-import { setupState as arraySetupState } from './DynamicFormItemArray.test-helpers';
+import { arrayCombinedValidationCount, setupState as arraySetupState } from './DynamicFormItemArray.test-helpers';
 
 describe('component DynamicFormItemArray', () => {
   describe('xsd_minOccurs restriction', () => {
@@ -1020,6 +1020,103 @@ describe('component DynamicFormItemArray', () => {
       await flushPromises();
 
       expect(wrapper.find('[data-testid="items-error-message"]').text()).toContain('At least 2 items required');
+    });
+  });
+
+  describe('skipValidation', () => {
+    it('suppresses xsd_minOccurs and xsd_maxOccurs when the array\'s own skipValidation resolves true', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'items',
+            fieldOptions: { label: 'Items' },
+            minOccurs: 2,
+            maxOccurs: 2,
+            skipValidation: true,
+          }] as any,
+        },
+      });
+      await flushPromises();
+
+      expect(arrayCombinedValidationCount(wrapper, 'items')).toBe(0);
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="items-error-message"]').exists()).toBe(false);
+    });
+
+    it('keeps the occurrence rules when skipValidation is never set', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'items',
+            fieldOptions: { label: 'Items' },
+            minOccurs: 1,
+            maxOccurs: 3,
+          }] as any,
+          settings: { messages: { minOccurs: 'At least {min} items required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('input[id="items[0]"]').setValue('');
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="items-error-message"]').exists()).toBe(true);
+    });
+
+    it('suppresses xsd_minOccurs and xsd_maxOccurs when an ancestor group\'s explicit skipValidation cascades down, with no explicit value on the array itself', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'outer',
+            type: 'heading',
+            skipValidation: true,
+            children: [{
+              name: 'items',
+              fieldOptions: { label: 'Items' },
+              minOccurs: 2,
+              maxOccurs: 2,
+            }],
+          }] as any,
+        },
+      });
+      await flushPromises();
+
+      expect(arrayCombinedValidationCount(wrapper, 'outer.items')).toBe(0);
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="outer.items-error-message"]').exists()).toBe(false);
+    });
+
+    it('cascades to its own items when the array node itself is the ancestor doing the locking', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'items',
+            fieldOptions: { label: 'Items' },
+            minOccurs: 1,
+            maxOccurs: 3,
+            restriction: { minLength: 10 },
+            skipValidation: true,
+          }] as any,
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('input[id="items[0]"]').setValue('short');
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="items[0]-error-message"]').exists()).toBe(false);
     });
   });
 });

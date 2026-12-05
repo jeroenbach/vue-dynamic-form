@@ -67,6 +67,25 @@ const settings = {
 
 The full key list is in [Message Overrides](/reference/dynamic-form#message-overrides). The starter template ships ready-made message sets (a polished English one, and translated ones through its language packs) that spread into this same `messages` object; see [Translated validation messages](/guide/starter-template#translated-validation-messages).
 
+## Skipping Validation Entirely
+
+Sometimes a field cannot currently be changed (it is shown read-only, disabled by a permission check, or locked by another field's value), and you still need its value to stay in the submitted data without blocking submit on a now-invisible required check. Set [`FieldMetadata.skipValidation`](/reference/field-metadata#skipvalidation) (or the form-wide [`DynamicFormSettings.skipValidation`](/reference/dynamic-form#skipvalidation)) to stop validating a field while keeping it registered:
+
+```ts
+const lockedField = {
+  name: 'accountId',
+  type: 'text',
+  minOccurs: 1, // would normally be required...
+  skipValidation: true, // ...but nothing validates it while it's locked
+};
+```
+
+**A readonly required field no longer blocks submit.** Without `skipValidation`, a field your template renders as read-only or disabled still carries its `restriction`/`minOccurs` rules underneath; if it is empty or invalid, submit fails against a control the user cannot even interact with. `skipValidation` suppresses every rule on the field (`restriction`, custom `validation`, and everything `minOccurs`/`maxOccurs` drives, down to a choice branch's own rules) while keeping the value in the form model and in submitted data, unlike disabling a native HTML control, which drops its value from a real `<form>` submission.
+
+`skipValidation` cascades the same way `minOccurs`/`maxOccurs` overrides do: a field's own explicit value wins, otherwise the nearest ancestor's explicit value applies to every descendant below it, otherwise the form-wide setting applies, otherwise validation runs as normal. This lets one flag lock a whole section (set it on a group, array, or choice node) while a descendant can still opt itself back out with an explicit `skipValidation: false`. See the full cascade rule and an example in the [`FieldMetadata.skipValidation` reference](/reference/field-metadata#skipvalidation).
+
+Because it stays settable from `computedProps`, a dependency-driven change (a field that becomes locked because of another field's value) can flip `skipValidation` reactively, in the same pass as any presentation state your template tracks.
+
 ## Interactive Example
 
 Every restriction below is declared in metadata, with no validation code:

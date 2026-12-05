@@ -96,6 +96,18 @@ export interface StarterFieldProperties {
   disabled?: boolean
   /** Hides the field from view while keeping it (and its value) in the form. */
   hide?: boolean
+  /**
+   * Renders the field's value as plain, selectable text in the existing field chrome instead of
+   * an editable control: a view page, or a single locked field inside an otherwise-editable
+   * form. Distinct from `disabled` (temporarily unavailable, greyed out, not focusable):
+   * readonly content stays fully legible and is still part of the submitted form value. Resolves
+   * through the nearest-explicit-value cascade like `disabled`: this field's own value wins,
+   * else the nearest ancestor's, else `StarterSettingsProperties.readonly`, else editable. A
+   * field that is both `readonly` and `disabled` renders readonly. Pair with the core
+   * `skipValidation` property so a readonly field that still carries validation does not block
+   * submit on a rule the user can no longer see or fix.
+   */
+  readonly?: boolean
 
   /**
    * Content of a repeatable field or section. These are your own words (the thing being
@@ -210,6 +222,13 @@ export interface StarterSettingsProperties {
    * Dutch number formatting.
    */
   locale?: string
+  /**
+   * Form-wide default for `StarterFieldProperties.readonly`: applies to every field that has no
+   * explicit `readonly` of its own and no ancestor with an explicit value. Combine with the core
+   * `DynamicFormSettings.skipValidation` setting for the whole-form view recipe (renders readonly
+   * and stops validating, without touching every field individually).
+   */
+  readonly?: boolean
 }
 
 /** The built-in starter field types and their extended properties. */

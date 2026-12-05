@@ -128,6 +128,8 @@ Implemented exactly to the corrected scope: no new value type, component, or slo
 - `specs/components.md` and the shared `.changeset/starter-language-packs.md` updated with a dedicated sub-bullet for this story's additions.
 - No deviations from the story's architecture reference.
 
+**Amendment (coordinated extension from FEAT-016 ST-03).** `formatLocaleDate` was later extended to also accept a stored `time`/`datetime-local` value (same explicit-parts/UTC-anchored technique), so a readonly field of those types in `@bach.software/vue-dynamic-form-starter` could format through the same util instead of a local fork. No signature change beyond a wider accepted input shape; no new export. See `specs/FEAT-016-readonly-vs-disabled-field-states/stories/ST-03-starter-readonly-date-time-formatting/spec.md`.
+
 ## Verification report
 
 ### Checks run

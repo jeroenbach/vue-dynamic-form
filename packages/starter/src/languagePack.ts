@@ -62,6 +62,12 @@ export interface StarterLanguagePack {
     hideAriaLabel?: string
     strengthLabels?: { weak?: string, fair?: string, good?: string, strong?: string }
   }
+  checkbox?: {
+    /** Shown for a readonly checkbox field whose stored value is `true`. */
+    trueLabel?: string
+    /** Shown for a readonly checkbox field whose stored value is `false`. */
+    falseLabel?: string
+  }
   select?: {
     /** Fallback text of the empty option when a `select` field sets no `placeholder` of its own. */
     placeholder?: string
@@ -122,6 +128,10 @@ export const enStarterPack: StarterLanguagePack = {
     showAriaLabel: 'Show password',
     hideAriaLabel: 'Hide password',
     strengthLabels: { weak: 'Weak', fair: 'Fair', good: 'Good', strong: 'Strong' },
+  },
+  checkbox: {
+    trueLabel: 'Yes',
+    falseLabel: 'No',
   },
   select: {
     placeholder: 'Select an option',

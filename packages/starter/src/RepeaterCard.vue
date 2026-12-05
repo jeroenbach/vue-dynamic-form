@@ -24,6 +24,8 @@ interface Props {
   colSpan?: Responsive<GridColumnCount | 'full'>
   /** Parent-grid column line this card starts on; the `colStart` field property. */
   colStart?: Responsive<GridColumnCount>
+  /** Hides the remove button entirely: this occurrence is a read-only row, not a removable item. */
+  readonly?: boolean
 }
 
 const {
@@ -56,6 +58,7 @@ const removeLabel = computed(() =>
         </p>
       </div>
       <AppButton
+        v-if="!readonly"
         variant="danger-light"
         :disabled="!canRemove"
         :dataTestid="dataTestid ? `${dataTestid}-remove-button` : undefined"

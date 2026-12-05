@@ -50,6 +50,12 @@ Type: `string`
 
 BCP 47 tag (e.g. `'en-US'`, `'nl-NL'`) driving locale-aware number and date display. Defaults to the active pack's own `locale` (or `'en-US'` with no pack active); set this to decouple number/date formatting from the chrome-string pack. A lookup-function `activePack` carries no `locale` of its own, so set this setting next to a function pack. The exported `resolvePackLocale(settings)` applies this exact policy for your own code, for example when passing a locale to `formatLocaleDate` outside the template.
 
+### `readonly`
+
+Type: `boolean`
+
+Form-wide default for [`StarterFieldProperties.readonly`](/reference/starter-field-properties#readonly): applies to every field that has no explicit `readonly` of its own and no ancestor with an explicit value. Pair it with the core `settings.skipValidation` for the recommended whole-form view recipe: the form renders readonly and stops validating, without touching every field individually.
+
 ## Theming with CSS variables
 
 Colour, corner radius, and typography are all `--sft-*` custom properties declared on `:root`. Override them in your own CSS to retheme the whole template without touching a single `sft-` rule. Dark mode follows a `.dark` class on `<html>` (the convention VitePress uses); declare your dark values under `:root.dark`:
@@ -71,6 +77,8 @@ Colour, corner radius, and typography are all `--sft-*` custom properties declar
 ```
 
 When a change goes beyond what the variables expose, restyle the element directly: write a plain rule against its `sft-` class in your own stylesheet. Every shipped selector is a single low-specificity class, so your rule wins simply by loading after the starter stylesheet. You never need `!important` or extra-specific selectors.
+
+A readonly field's chrome is part of this same published CSS API: `.sft-readonly-label` (the de-emphasized label above a readonly value), `.sft-readonly-value` (the value text itself, with `.is-empty`, `.is-multiline`, and `.is-mono` modifier classes for the empty placeholder, preserved line breaks, and identifier-like values such as the masked password), and `.sft-readonly-items` (the grid wrapping a readonly array's or repeatable choice's occurrence rows). All of them reuse the existing `--sft-*` tokens, so a theme built against the table below covers readonly chrome too, with no extra variables to set.
 
 ### The complete `--sft-*` contract
 

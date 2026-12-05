@@ -401,6 +401,31 @@ export type FieldMetadata<
    * setting this property to true.
    */
   computeOnChildValueChange?: boolean
+
+  /**
+   * When effectively true, no validation rule runs on this field at all: no `restriction` rules,
+   * no custom `validation` rules, and nothing `minOccurs`/`maxOccurs` drives (`xsd_required`,
+   * `xsd_minOccurs`/`xsd_maxOccurs` on an array, `xsd_choiceMinOccurs`/`xsd_choiceMaxOccurs`/
+   * `vdf_maxOccursTotal` on a choice, and a choice branch's own `restriction`/`validation`). The
+   * field stays registered with vee-validate, so its value stays in the form model and in the
+   * submitted data. This is unlike a native HTML `disabled` control, which drops its value from
+   * a real `<form>` submission.
+   *
+   * Resolves per field through a nearest-explicit-value cascade, read off `computedProps` so a
+   * dependency-driven change cascades correctly:
+   * 1. This field's own explicit `true`/`false` wins.
+   * 2. Otherwise, the nearest ancestor (a group, array, or choice node) with an explicit value
+   *    wins, and that value applies to every descendant below it.
+   * 3. Otherwise, the form-wide `DynamicFormSettings.skipValidation` applies.
+   * 4. Otherwise, the default: validation runs.
+   *
+   * `undefined` always means "inherit", never "off": an explicit `false` on a descendant opts it
+   * back out even under an ancestor's or the form-wide `true`.
+   *
+   * Settable from `computedProps` (not excluded from `ComputedPropsFieldType`), so a
+   * dependency-driven change can flip it reactively.
+   */
+  skipValidation?: boolean
 } & ExtendedProperties;
 
 /**

@@ -18,11 +18,16 @@ export interface RegistrationValues {
     arrivalDate?: string
     password?: string
     ticketPrice?: string
+    termsAccepted?: boolean
   }
   participants?: { fullName?: string }[]
 }
 
-const { values, meta, handleSubmit, resetForm } = useDynamicForm<RegistrationValues>();
+// termsAccepted is readonly and recorded at signup, so it starts with a fixed value: its
+// Yes/No-style label is sourced from the active pack, the same as every other readonly checkbox.
+const { values, meta, handleSubmit, resetForm } = useDynamicForm<RegistrationValues>({
+  initialValues: { attendee: { termsAccepted: true } },
+});
 const submitted = ref<RegistrationValues | undefined>(undefined);
 const formRoot = ref<HTMLElement>();
 
@@ -37,6 +42,7 @@ const en = {
   vatPlaceholder: 'Leave blank if not applicable',
   ticketPrice: 'Price per ticket',
   password: 'Account password',
+  termsAccepted: 'Terms accepted at signup',
   participants: 'Other participants',
   participantsDescription: 'Everyone this registration covers, besides the lead attendee.',
   participant: 'participant',
@@ -76,6 +82,7 @@ const nl: typeof en = {
   vatPlaceholder: 'Laat leeg indien niet van toepassing',
   ticketPrice: 'Prijs per ticket',
   password: 'Accountwachtwoord',
+  termsAccepted: 'Voorwaarden geaccepteerd bij aanmelding',
   participants: 'Overige deelnemers',
   participantsDescription: 'Iedereen die onder deze registratie valt, naast de hoofddeelnemer.',
   participant: 'deelnemer',
@@ -194,6 +201,16 @@ const metadata: Metadata[] = [
             restriction: { minLength: 8 },
             password: { showStrengthBar: true },
             autocomplete: 'new-password',
+            colSpan: 'full',
+          },
+          // Readonly, recorded at signup: its Yes/No-style label switches with the active
+          // pack too, the same channel every other chrome string in this example uses.
+          {
+            name: 'termsAccepted',
+            type: 'checkbox',
+            fieldOptions: { label: label('termsAccepted') },
+            readonly: true,
+            skipValidation: true,
             colSpan: 'full',
           },
         ],

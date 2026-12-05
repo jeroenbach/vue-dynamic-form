@@ -182,6 +182,37 @@ Or a function:
 { validation: value => value !== 'forbidden' || 'This value is not allowed'; }
 ```
 
+### `skipValidation`
+
+Type: `boolean` | Default: `false` (absent)
+
+When effectively `true`, the engine runs no validation rule on this field at all: no `restriction` rules, no custom `validation` rules, and nothing `minOccurs`/`maxOccurs` drives (`xsd_required`, `xsd_minOccurs`/`xsd_maxOccurs` on an array, `xsd_choiceMinOccurs`/`xsd_choiceMaxOccurs`/`vdf_maxOccursTotal` on a choice, and a choice branch's own `restriction`/`validation`). The mental model is "this field is not validated, period."
+
+The field stays registered with vee-validate: its value stays in the form model and in the submitted data. This is a deliberate deviation from native HTML, where a `disabled` control's value is dropped from a real `<form>` submission; `skipValidation` never drops the value, it only stops validating it.
+
+Resolves per field through a nearest-explicit-value cascade:
+
+1. This field's own explicit `true`/`false` wins.
+2. Otherwise, the nearest ancestor (a group, array, or choice node) with an explicit value wins, and that value applies to every descendant below it.
+3. Otherwise, the form-wide [`DynamicFormSettings.skipValidation`](/reference/dynamic-form#skipvalidation) applies.
+4. Otherwise, the default: validation runs.
+
+`undefined` always means "inherit", never "off": an explicit `false` on a descendant opts it back out even under an ancestor's or the form-wide `true`.
+
+```ts
+// A whole section locked by an ancestor; one field opts back out.
+const section = {
+  name: 'shippingAddress',
+  skipValidation: true, // every descendant below is unvalidated...
+  children: [
+    { name: 'street', type: 'text', minOccurs: 1 },
+    { name: 'country', type: 'text', minOccurs: 1, skipValidation: false }, // ...except this one
+  ],
+};
+```
+
+Settable from `computedProps` (not excluded from `ComputedPropsFieldType`), so a dependency-driven change (e.g. a field becoming readonly or disabled in your template) can flip it reactively together with any presentation state you track yourself. The engine itself has no readonly/disabled concept; this is the one presentation-free primitive it offers so validation stays correct for a field your template has locked.
+
 ### `fieldOptions`
 
 Type: `Partial<FieldOptions>` (vee-validate)

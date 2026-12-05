@@ -7,11 +7,16 @@ import { collectSourceFiles } from './helpers/sourceScan';
 // which happens to carry the feature's folder name; that is a file-system
 // reference, not a process citation, so it is excluded from this scan.
 //
-// ReviewGroup.vue renders a literal em dash as a table placeholder glyph for an
-// empty value, a typographic use distinct from connecting clauses in prose, so
-// it is excluded from the em-dash check specifically (it still runs the process
-// reference check below).
-const emDashExclusions = [path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ReviewGroup.vue')];
+// ReviewGroup.vue, the readonly chrome components, and readonlyDisplay.ts render or return a
+// literal em dash as a placeholder glyph for an empty value, a typographic use distinct from
+// connecting clauses in prose, so they (and the tests asserting that glyph) are excluded from
+// the em-dash check specifically (they still run the process reference check below).
+const emDashExclusionNames = ['ReviewGroup.vue', 'ArrayField.vue', 'ArraySectionCard.vue', 'ChoiceArraySectionCard.vue', 'ChoiceSectionCard.vue', 'readonlyDisplay.ts'];
+const emDashExclusionTestNames = ['readonlyDisplay.logic.test.ts', 'StarterFormTemplate.readonly.logic.test.ts', 'StarterFormTemplate.readonly.containers.logic.test.ts'];
+const emDashExclusions = [
+  ...emDashExclusionNames.map(name => path.join(path.dirname(fileURLToPath(import.meta.url)), '..', name)),
+  ...emDashExclusionTestNames.map(name => path.join(path.dirname(fileURLToPath(import.meta.url)), name)),
+];
 const sources = collectSourceFiles([
   fileURLToPath(import.meta.url),
   path.join(path.dirname(fileURLToPath(import.meta.url)), 'prototypeParity.test.ts'),

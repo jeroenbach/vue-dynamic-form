@@ -23,7 +23,7 @@ function placeholderTokens(value: string): string[] {
 }
 
 // `enStarterPack` itself, minus `messages`: this is exactly the set of chrome strings a pack
-// needs to cover, imported from the real package so a key a later story adds is never silently
+// needs to cover, imported from the real package so a key added later is never silently
 // left untranslated here.
 const { messages: _enMessages, ...englishChrome } = enStarterPack;
 const { messages: dutchMessages, ...dutchChrome } = nlStarterPack;

@@ -3,6 +3,7 @@ import { configure } from 'vee-validate';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import TestForm from '@/examples/TestForm.vue';
+import { combinedValidationRules, formValues, setupState } from './DynamicFormItem.test-helpers';
 
 describe('component DynamicFormItem', () => {
   describe('xSD build in restrictions', () => {
@@ -1468,6 +1469,323 @@ describe('component DynamicFormItem', () => {
       expect((wrapper.vm as any).$.setupState.meta.valid).toBe(true);
       // No submit was needed to get there, and the visible error stays deferred regardless.
       expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(false);
+    });
+  });
+
+  describe('skipValidation', () => {
+    it('suppresses restriction, custom validation, and the required rule when skipValidation resolves true', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'text',
+            type: 'text',
+            minOccurs: 1,
+            restriction: { minLength: 5 },
+            validation: (v: unknown) => String(v ?? '').startsWith('hello') || 'Must start with hello',
+            skipValidation: true,
+          }] as any,
+        },
+      });
+      await flushPromises();
+
+      expect(combinedValidationRules(wrapper, 'text')).toEqual([]);
+
+      await wrapper.find('input').setValue('x');
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(false);
+      expect(formValues(wrapper).text).toBe('x');
+      expect(setupState(wrapper, 'text')?.fieldContext.meta.valid).toBe(true);
+    });
+
+    it('keeps the required rule when skipValidation is never set', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'text',
+            type: 'text',
+            minOccurs: 1,
+          }] as any,
+          settings: { messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(true);
+    });
+
+    it('wins with the field\'s own explicit value over everything', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'text',
+            type: 'text',
+            minOccurs: 1,
+            skipValidation: false,
+          }] as any,
+          settings: { skipValidation: true, messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(true);
+    });
+
+    it('cascades an ancestor group\'s explicit true to a grandchild two levels down with no explicit value of its own', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'outer',
+            type: 'heading',
+            skipValidation: true,
+            children: [{
+              name: 'inner',
+              type: 'heading',
+              children: [{ name: 'leaf', type: 'text', minOccurs: 1 }],
+            }],
+          }] as any,
+          settings: { messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="outer.inner.leaf-error-message"]').exists()).toBe(false);
+      expect(combinedValidationRules(wrapper, 'outer.inner.leaf')).toEqual([]);
+    });
+
+    it('suppresses every field in the form when DynamicFormSettings.skipValidation is true with no field/ancestor value anywhere', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{ name: 'text', type: 'text', minOccurs: 1 }] as any,
+          settings: { skipValidation: true, messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(false);
+    });
+
+    it('lets a descendant\'s explicit false opt out under an ancestor\'s explicit true', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'outer',
+            type: 'heading',
+            skipValidation: true,
+            children: [{ name: 'leaf', type: 'text', minOccurs: 1, skipValidation: false }],
+          }] as any,
+          settings: { messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="outer.leaf-error-message"]').exists()).toBe(true);
+    });
+
+    it('lets a descendant\'s explicit false opt out under only the form-wide setting being true, with no ancestor value', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{ name: 'text', type: 'text', minOccurs: 1, skipValidation: false }] as any,
+          settings: { skipValidation: true, messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(true);
+    });
+
+    it('rebuilds an empty rule set when computedProps flips skipValidation on an already-mounted field', async () => {
+      const shouldSkip = ref(false);
+
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'text',
+            type: 'text',
+            minOccurs: 1,
+            computedProps: [(field) => {
+              field.skipValidation = shouldSkip.value;
+            }],
+          }],
+          settings: { messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(true);
+
+      shouldSkip.value = true;
+      await flushPromises();
+
+      expect(combinedValidationRules(wrapper, 'text')).toEqual([]);
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(false);
+    });
+
+    it('threads an ancestor group\'s computedProps-driven skipValidation to a descendant leaf two levels down, not itself computedProps-driven', async () => {
+      const shouldSkip = ref(false);
+
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'outer',
+            type: 'heading',
+            computedProps: [(field) => {
+              field.skipValidation = shouldSkip.value;
+            }],
+            children: [{
+              name: 'inner',
+              type: 'heading',
+              children: [{ name: 'leaf', type: 'text', minOccurs: 1 }],
+            }],
+          }],
+          settings: { messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="outer.inner.leaf-error-message"]').exists()).toBe(true);
+
+      shouldSkip.value = true;
+      await flushPromises();
+
+      expect(combinedValidationRules(wrapper, 'outer.inner.leaf')).toEqual([]);
+      expect(wrapper.find('[data-testid="outer.inner.leaf-error-message"]').exists()).toBe(false);
+    });
+
+    it('clears an existing required error and flips meta.valid to true once a computedProps flip makes skipValidation effective', async () => {
+      const shouldSkip = ref(false);
+
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'text',
+            type: 'text',
+            minOccurs: 1,
+            computedProps: [(field) => {
+              field.skipValidation = shouldSkip.value;
+            }],
+          }],
+          settings: { messages: { required: '{field} is required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(true);
+      expect(setupState(wrapper, 'text')?.fieldContext.meta.valid).toBe(false);
+
+      shouldSkip.value = true;
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(false);
+      expect(setupState(wrapper, 'text')?.fieldContext.meta.valid).toBe(true);
+    });
+
+    it('does not block submit and keeps the value in submitted data when skipValidation is true on an otherwise-failing required+restricted field', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'text',
+            type: 'text',
+            minOccurs: 1,
+            restriction: { minLength: 10 },
+            skipValidation: true,
+          }] as any,
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('input').setValue('short');
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="isSubmitted"]').exists()).toBe(true);
+      expect(formValues(wrapper).text).toBe('short');
+    });
+
+    it('resolves to no error and a valid field even when skipValidation is combined with a required+restricted field that would otherwise fail both rules', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'text',
+            type: 'text',
+            minOccurs: 1,
+            restriction: { minLength: 10 },
+            skipValidation: true,
+          }] as any,
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="text-error-message"]').exists()).toBe(false);
+      expect(setupState(wrapper, 'text')?.fieldContext.meta.valid).toBe(true);
+    });
+
+    it('applies uniformly across a leaf, an array, and a choice in the same form when DynamicFormSettings.skipValidation is true', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [
+            { name: 'leaf', type: 'text', minOccurs: 1 },
+            { name: 'items', type: 'text', minOccurs: 1, maxOccurs: 3 },
+            {
+              name: 'pick',
+              choice: [
+                { name: 'opt1', fieldOptions: { label: 'Option 1' } },
+                { name: 'opt2', fieldOptions: { label: 'Option 2' } },
+              ],
+            },
+          ] as any,
+          settings: { skipValidation: true },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="leaf-error-message"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="items-error-message"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="pick-error-message"]').exists()).toBe(false);
     });
   });
 });

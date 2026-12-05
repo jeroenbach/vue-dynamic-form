@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FEAT-016 Readonly vs disabled field states — starter prototype</title>
+<style>
+/* =========================================================================
+   PROTOTYPE STYLES
+   Ported subset of packages/starter/src/style.scss (the published sft-*
+   classes and theme tokens, parity values), plus the new readonly chrome
+   this feature proposes, plus prototype-only scaffolding prefixed `pt-`.
+   The sft-* tokens and classes below mirror the shipped stylesheet so the
+   readonly chrome is judged against the real starter look in both modes.
+   ========================================================================= */
+
+:root {
+  /* surfaces */
+  --sft-card-bg: #ffffff;
+  --sft-card-border: #e2e8f0;
+  --sft-card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --sft-muted-bg: #f8fafc;
+  --sft-muted-border: #cad5e2;
+
+  /* text */
+  --sft-text: #0f172b;
+  --sft-text-strong: #1d293d;
+  --sft-text-muted: #45556c;
+  --sft-text-subtle: #62748e;
+  --sft-heading: #0f172b;
+  --sft-placeholder: #90a1b9;
+
+  /* inputs */
+  --sft-input-bg: #ffffff;
+  --sft-input-border: #e5e7eb;
+  --sft-input-disabled-bg: #f8fafc;
+  --sft-input-disabled-text: #62748e;
+
+  /* primary / focus accent (sky) */
+  --sft-accent: #0084d1;
+  --sft-accent-hover: #0069a8;
+  --sft-focus-border: #00a6f4;
+  --sft-focus-ring: #b8e6fe;
+  --sft-focus-visible: #0084d1;
+
+  /* choice accent (indigo) */
+  --sft-choice: #4f39f6;
+  --sft-choice-border-hover: #a3b3ff;
+  --sft-choice-ring: #a3b3ff;
+  --sft-choice-grad-top: #eef2ff;
+  --sft-choice-grad-bottom: #ffffff;
+  --sft-focus-visible-choice: #4f39f6;
+
+  /* accent pill (indigo soft) */
+  --sft-pill-bg: #eef2ff;
+  --sft-pill-text: #432dd7;
+
+  /* danger */
+  --sft-danger-border: #fb2c36;
+  --sft-danger-focus-border: #fb2c36;
+  --sft-danger-text: #e7000b;
+  --sft-danger-ring: #ffc9c9;
+
+  /* status */
+  --sft-success: #00bc7d;
+  --sft-track: #e2e8f0;
+
+  /* radius */
+  --sft-radius-xs: 4px;
+  --sft-radius-sm: 6px;
+  --sft-radius-md: 8px;
+  --sft-radius-lg: 10px;
+  --sft-radius-xl: 12px;
+  --sft-radius-pill: 9999px;
+
+  /* typography */
+  --sft-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sft-font-size-xs: 11px;
+  --sft-font-size-sm: 12px;
+  --sft-font-size-md: 14px;
+  --sft-font-size-lg: 18px;
+  --sft-font-size-xl: 20px;
+  --sft-font-size-2xl: 24px;
+  --sft-font-weight-medium: 500;
+  --sft-font-weight-semibold: 600;
+
+  /* prototype page chrome (not shipped) */
+  --pt-page-bg: #f1f5f9;
+  --pt-anno: #64748b;
+  --pt-anno-bar: #cbd5e1;
+}
+
+:root.dark {
+  --sft-card-bg: #0f172b;
+  --sft-card-border: #314158;
+  --sft-muted-bg: #1d293d;
+  --sft-muted-border: #45556c;
+
+  --sft-text: #f1f5f9;
+  --sft-text-strong: #e2e8f0;
+  --sft-text-muted: #90a1b9;
+  --sft-text-subtle: #90a1b9;
+  --sft-heading: #f1f5f9;
+  --sft-placeholder: #62748e;
+
+  --sft-input-bg: #0f172b;
+  --sft-input-disabled-bg: #1d293d;
+  --sft-input-disabled-text: #90a1b9;
+
+  --sft-focus-visible: #38bdf8;
+  --sft-focus-visible-choice: #a3b3ff;
+
+  --sft-choice-grad-top: #1e1a4d;
+  --sft-choice-grad-bottom: #0f172b;
+
+  --sft-danger-border: #ec003f;
+  --sft-danger-focus-border: #f43f5e;
+  --sft-danger-text: #ff637e;
+  --sft-danger-ring: #8b0836;
+
+  --sft-track: #314158;
+
+  --pt-page-bg: #020617;
+  --pt-anno: #94a3b8;
+  --pt-anno-bar: #334155;
+}
+
+/* ---- prototype page scaffolding (pt-*) ------------------------------ */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--pt-page-bg);
+  color: var(--sft-text);
+  -webkit-font-smoothing: antialiased;
+}
+.pt-wrap { max-width: 820px; margin: 0 auto; padding: 32px 20px 120px; }
+.pt-h1 {
+  font-size: 28px; font-weight: 700; color: var(--sft-heading);
+  margin: 0 0 6px;
+}
+.pt-lede { font-size: 15px; line-height: 1.6; color: var(--sft-text-muted); margin: 0 0 28px; max-width: 64ch; }
+.pt-divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 48px 0 20px;
+}
+.pt-divider::before { content: ""; height: 1px; flex: 0 0 24px; background: var(--pt-anno-bar); }
+.pt-divider::after { content: ""; height: 1px; flex: 1; background: var(--pt-anno-bar); }
+.pt-divider h2 {
+  font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--pt-anno); margin: 0; white-space: nowrap;
+}
+.pt-note { font-size: 13px; line-height: 1.6; color: var(--sft-text-muted); margin: 0 0 16px; max-width: 70ch; }
+.pt-anno {
+  display: block; font-size: 12px; line-height: 1.5; color: var(--pt-anno);
+  margin: 6px 0 14px; padding-left: 10px; border-left: 2px solid var(--pt-anno-bar);
+}
+.pt-anno code { font-family: var(--sft-font-mono); font-size: 11px; }
+.pt-stack { display: flex; flex-direction: column; gap: 24px; }
+.pt-row2 { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 720px) { .pt-row2 { grid-template-columns: 1fr 1fr; } }
+.pt-legend {
+  display: flex; flex-wrap: wrap; gap: 20px; margin: 0 0 8px;
+  padding: 16px; border-radius: var(--sft-radius-lg);
+  background: var(--sft-card-bg); border: 1px solid var(--sft-card-border);
+}
+.pt-legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sft-text-muted); }
+.pt-swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.pt-swatch.is-edit { border: 1px solid var(--sft-input-border); background: var(--sft-input-bg); }
+.pt-swatch.is-readonly { border: 1px dashed var(--pt-anno-bar); background: transparent; }
+.pt-swatch.is-disabled { border: 1px solid var(--sft-input-border); background: var(--sft-input-disabled-bg); opacity: 0.7; }
+.pt-toggle {
+  position: fixed; top: 16px; right: 16px; z-index: 50;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: var(--sft-radius-pill);
+  border: 1px solid var(--sft-card-border); background: var(--sft-card-bg);
+  color: var(--sft-text); font-size: 13px; font-weight: 500; cursor: pointer;
+  box-shadow: var(--sft-card-shadow);
+}
+
+/* =========================================================================
+   SHIPPED STARTER CLASSES (sft-*) — parity subset
+   ========================================================================= */
+
+/* form controls do not inherit the page font on their own */
+.sft-input, .sft-select, .sft-btn, .sft-choice-card, .sft-switch, .sft-textarea { font-family: inherit; }
+
+/* ---- section card --------------------------------------------------- */
+.sft-section {
+  border: 1px solid var(--sft-card-border);
+  background: var(--sft-card-bg);
+  border-radius: var(--sft-radius-xl);
+  padding: 24px;
+  box-shadow: var(--sft-card-shadow);
+}
+.sft-section-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; margin-bottom: 20px;
+}
+.sft-section-title {
+  margin: 0; font-size: var(--sft-font-size-lg); line-height: 28px;
+  font-weight: var(--sft-font-weight-semibold); color: var(--sft-heading);
+}
+.sft-section-desc {
+  margin: 4px 0 0; font-size: var(--sft-font-size-md); line-height: 24px; color: var(--sft-text-muted);
+}
+.sft-pill {
+  display: inline-flex; align-items: center; white-space: nowrap;
+  border-radius: var(--sft-radius-pill); background: var(--sft-pill-bg); color: var(--sft-pill-text);
+  padding: 2px 10px; font-size: var(--sft-font-size-sm); font-weight: var(--sft-font-weight-semibold);
+}
+.sft-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 20px; }
+@media (min-width: 768px) { .sft-grid { grid-template-columns: 1fr 1fr; } }
+.sft-span-full { grid-column: 1 / -1; }
+
+/* ---- field wrapper -------------------------------------------------- */
+.sft-field { display: flex; flex-direction: column; gap: 8px; }
+.sft-field.is-disabled { opacity: 0.7; }
+.sft-field-label { display: flex; justify-content: space-between; align-items: center; font-size: var(--sft-font-size-md); color: var(--sft-text); }
+/* readonly field label: smaller and subtler than an editable label, so the full-contrast value
+   below it reads as the content (sft-review-key / sft-review-val hierarchy). Line-height stays
+   20px so the label row keeps the same height as an editable field's label beside it. */
+.sft-readonly-label { margin: 0; font-size: var(--sft-font-size-sm); line-height: 20px; color: var(--sft-text-subtle); }
+.sft-field-desc { margin: 0; font-size: var(--sft-font-size-md); line-height: 20px; color: var(--sft-text-subtle); }
+.sft-field-control-row { display: flex; align-items: flex-start; gap: 8px; }
+.sft-field-control-row > .sft-field-control { flex: 1 1 auto; }
+
+.sft-tag-optional {
+  display: inline-flex; align-items: center; border-radius: var(--sft-radius-pill);
+  background: #f1f5f9; color: #45556c; padding: 2px 8px;
+  font-size: var(--sft-font-size-sm); line-height: 16px; font-weight: var(--sft-font-weight-semibold);
+}
+:root.dark .sft-tag-optional { background: #314158; color: #90a1b9; }
+.sft-tag-required { color: #fb2c36; }
+:root.dark .sft-tag-required { color: #ff637e; }
+
+.sft-error { font-size: var(--sft-font-size-md); color: var(--sft-danger-text); }
+
+/* ---- group ---------------------------------------------------------- */
+.sft-group { border-top: 1px solid var(--sft-card-border); padding-top: 24px; margin-top: 24px; }
+.sft-group-header { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+@media (min-width: 768px) { .sft-group-header { flex-direction: row; align-items: flex-start; justify-content: space-between; } }
+.sft-group-heading { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; }
+.sft-choice-group-title {
+  display: block; font-size: var(--sft-font-size-md); line-height: 20px;
+  font-weight: var(--sft-font-weight-semibold); color: var(--sft-text);
+}
+.sft-choice-group-body { margin-top: 16px; display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 768px) { .sft-choice-group-body { grid-template-columns: 1fr 1fr; } }
+.sft-group > .sft-choice-group-body { margin-top: 0; }
+
+/* ---- inputs --------------------------------------------------------- */
+.sft-input, .sft-select {
+  height: 40px; width: 100%; box-sizing: border-box;
+  border: 1px solid var(--sft-input-border); border-radius: var(--sft-radius-md);
+  background: var(--sft-input-bg); color: var(--sft-text); padding: 8px 12px;
+  font-size: var(--sft-font-size-md);
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.sft-input:focus, .sft-select:focus {
+  outline: none; border-color: var(--sft-focus-visible); box-shadow: 0 0 0 2px var(--sft-focus-ring);
+}
+.sft-input:disabled, .sft-select:disabled {
+  cursor: not-allowed; background: var(--sft-input-disabled-bg); color: var(--sft-input-disabled-text);
+}
+.sft-input.is-invalid, .sft-select.is-invalid { border-color: var(--sft-danger-border); }
+.sft-input.is-invalid:focus { border-color: var(--sft-danger-focus-border); box-shadow: 0 0 0 2px var(--sft-danger-ring); }
+.sft-input.is-valid, .sft-select.is-valid { border-color: var(--sft-success); }
+.sft-input::placeholder { color: var(--sft-placeholder); }
+
+.sft-textarea {
+  width: 100%; box-sizing: border-box; min-height: 104px;
+  border: 1px solid var(--sft-input-border); border-radius: var(--sft-radius-md);
+  background: var(--sft-input-bg); color: var(--sft-text); padding: 8px 12px;
+  font-size: var(--sft-font-size-md); line-height: 1.5; resize: vertical;
+}
+.sft-textarea:focus { outline: none; border-color: var(--sft-focus-visible); box-shadow: 0 0 0 2px var(--sft-focus-ring); }
+.sft-textarea:disabled { cursor: not-allowed; background: var(--sft-input-disabled-bg); color: var(--sft-input-disabled-text); resize: none; }
+
+/* ---- radio group ---------------------------------------------------- */
+.sft-radio-group { display: flex; flex-direction: column; gap: 8px; }
+.sft-radio-option {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--sft-input-border); border-radius: var(--sft-radius-md);
+  background: var(--sft-input-bg); cursor: pointer;
+}
+.sft-radio-option.is-selected { border-color: var(--sft-accent); }
+.sft-radio-option.is-disabled { cursor: not-allowed; }
+.sft-radio-control {
+  display: grid; place-items: center; height: 16px; width: 16px; flex-shrink: 0;
+  border-radius: var(--sft-radius-pill); border: 2px solid #cad5e2;
+}
+:root.dark .sft-radio-control { border-color: #45556c; }
+.sft-radio-option.is-selected .sft-radio-control { border-color: var(--sft-accent); }
+.sft-radio-dot { height: 8px; width: 8px; border-radius: var(--sft-radius-pill); background: var(--sft-accent); transform: scale(0); }
+.sft-radio-option.is-selected .sft-radio-dot { transform: scale(1); }
+.sft-radio-label { font-size: var(--sft-font-size-md); color: var(--sft-text); }
+
+/* ---- file ----------------------------------------------------------- */
+.sft-file { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sft-file-name { font-size: var(--sft-font-size-md); color: var(--sft-text-strong); min-width: 0; overflow-wrap: anywhere; }
+.sft-file-name.is-empty { color: var(--sft-text-subtle); }
+
+/* ---- toggle switch -------------------------------------------------- */
+.sft-switch-field {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding: 16px; border-radius: var(--sft-radius-xl);
+  background: var(--sft-muted-bg); border: 1px solid var(--sft-card-border);
+}
+.sft-switch-field.is-disabled { opacity: 0.7; }
+.sft-switch-field-text { display: block; }
+.sft-switch-field-label { font-size: var(--sft-font-size-md); line-height: 20px; font-weight: var(--sft-font-weight-medium); color: var(--sft-text-strong); margin: 0; display: flex; gap: 8px; align-items: center; }
+.sft-switch-field-desc { font-size: var(--sft-font-size-sm); line-height: 16px; color: var(--sft-text-subtle); margin: 2px 0 0; }
+.sft-switch { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; cursor: pointer; }
+.sft-switch.is-disabled { cursor: not-allowed; opacity: 0.5; }
+.sft-switch-track { height: 24px; width: 44px; border-radius: var(--sft-radius-pill); background: #cad5e2; }
+:root.dark .sft-switch-track { background: #45556c; }
+.sft-switch.is-on .sft-switch-track { background: var(--sft-accent); }
+.sft-switch-thumb {
+  position: absolute; left: 2px; top: 2px; height: 20px; width: 20px; border-radius: var(--sft-radius-pill);
+  background: #ffffff; box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+}
+:root.dark .sft-switch-thumb { background: #e2e8f0; }
+.sft-switch.is-on .sft-switch-thumb { transform: translateX(20px); }
+
+/* ---- buttons -------------------------------------------------------- */
+.sft-btn {
+  display: inline-flex; align-items: center; gap: 8px; border-radius: var(--sft-radius-sm);
+  padding: 8px 12px; font-size: var(--sft-font-size-md); line-height: 20px;
+  font-weight: var(--sft-font-weight-medium); cursor: pointer; border: 0; background: none;
+}
+.sft-btn:disabled { cursor: not-allowed; opacity: 0.4; }
+.sft-btn-default { border: 1px solid #cad5e2; background: var(--sft-card-bg); color: #314158; }
+:root.dark .sft-btn-default { border-color: #45556c; color: #cad5e2; }
+.sft-btn-primary { border: 1px solid #cad5e2; background: var(--sft-accent); color: #ffffff; }
+
+/* ---- repeatable arrays ---------------------------------------------- */
+.sft-repeater {
+  border: 1px solid var(--sft-card-border); background: var(--sft-card-bg);
+  border-radius: var(--sft-radius-xl); padding: 16px;
+}
+.sft-repeater-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.sft-repeater-title-group { display: flex; align-items: center; gap: 8px; }
+.sft-repeater-badge {
+  display: grid; place-items: center; height: 28px; width: 28px; border-radius: var(--sft-radius-pill);
+  background: var(--sft-pill-bg); color: var(--sft-pill-text); font-size: var(--sft-font-size-sm); font-weight: var(--sft-font-weight-semibold);
+}
+.sft-repeater-title { font-size: var(--sft-font-size-md); line-height: 20px; font-weight: var(--sft-font-weight-semibold); color: var(--sft-text-strong); margin: 0; }
+.sft-array-items { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.sft-array-footer { margin-top: 16px; }
+
+/* ---- choice cards --------------------------------------------------- */
+.sft-choice-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.sft-choice-card {
+  display: flex; align-items: flex-start; border: 1px solid var(--sft-card-border);
+  background: var(--sft-card-bg); border-radius: var(--sft-radius-xl); padding: 16px; text-align: left;
+}
+.sft-choice-card.is-selected {
+  border-color: var(--sft-choice);
+  background: var(--sft-card-bg) linear-gradient(to bottom, var(--sft-choice-grad-top), var(--sft-choice-grad-bottom));
+  box-shadow: var(--sft-card-shadow);
+}
+.sft-choice-body { display: flex; width: 100%; align-items: flex-start; gap: 12px; }
+.sft-choice-radio {
+  margin-top: 2px; display: grid; place-items: center; height: 16px; width: 16px; flex-shrink: 0;
+  border-radius: var(--sft-radius-pill); border: 2px solid #cad5e2;
+}
+:root.dark .sft-choice-radio { border-color: #45556c; }
+.sft-choice-card.is-selected .sft-choice-radio { border-color: var(--sft-choice); }
+.sft-choice-radio-dot { height: 8px; width: 8px; border-radius: var(--sft-radius-pill); background: var(--sft-choice); transform: scale(0); }
+.sft-choice-card.is-selected .sft-choice-radio-dot { transform: scale(1); }
+.sft-choice-text { flex: 1; }
+.sft-choice-title { font-size: var(--sft-font-size-md); line-height: 20px; font-weight: var(--sft-font-weight-semibold); color: var(--sft-text); margin: 0; }
+.sft-choice-desc { margin: 4px 0 0; font-size: var(--sft-font-size-sm); line-height: 1.625; color: var(--sft-text-muted); }
+
+/* ---- review group (wizard summary, shown for reference) ------------- */
+.sft-review-group { margin-bottom: 0; overflow: hidden; border: 1px solid var(--sft-card-border); border-radius: var(--sft-radius-xl); }
+.sft-review-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--sft-card-border); background: var(--sft-muted-bg); padding: 8px 16px; }
+.sft-review-title { font-size: var(--sft-font-size-md); line-height: 20px; font-weight: var(--sft-font-weight-semibold); color: var(--sft-text-strong); margin: 0; }
+.sft-review-list { margin: 0; }
+.sft-review-row { display: flex; align-items: flex-start; gap: 16px; padding: 10px 16px; border-top: 1px solid #f1f5f9; }
+:root.dark .sft-review-row { border-top-color: #314158; }
+.sft-review-row:first-child { border-top: 0; }
+.sft-review-key { width: 144px; flex-shrink: 0; font-size: var(--sft-font-size-sm); line-height: 16px; color: var(--sft-text-subtle); margin: 0; }
+.sft-review-val { font-size: var(--sft-font-size-md); line-height: 20px; color: var(--sft-text-strong); margin: 0; }
+
+/* =========================================================================
+   NEW: READONLY FIELD CHROME (proposed by this feature)
+   Reuses the ReviewGroup term/value TREATMENT (muted label, strong value
+   text, the — placeholder) laid out in the field's own vertical slot so it
+   lives in the form grid beside editable and disabled fields. No input
+   border, no background, body text colour: legible and selectable.
+   ========================================================================= */
+.sft-readonly-value {
+  font-size: var(--sft-font-size-md);
+  line-height: 20px;
+  color: var(--sft-text-strong);
+  margin: 0;
+  padding: 9px 0 0;              /* nudges the value to roughly the vertical centre of a 40px input row beside it */
+  overflow-wrap: anywhere;
+}
+.sft-readonly-value.is-empty { color: var(--sft-text-subtle); }  /* the — placeholder for an empty value */
+.sft-readonly-value.is-multiline { white-space: pre-wrap; }
+.sft-readonly-value.is-mono { font-family: var(--sft-font-mono); letter-spacing: 0.08em; }
+/* a readonly value directly in field chrome gets a hairline underneath: a row boundary that helps
+   scanning a stack of label/value pairs without making the value look like an input. Values inside
+   card chrome (repeater rows) already have the card's border, so they stay plain. */
+.sft-field > .sft-readonly-value { padding-bottom: 6px; border-bottom: 1px solid var(--sft-card-border); }
+/* a readonly array/choice occurrence row: same repeater card, no add/remove affordance */
+.sft-readonly-items { display: grid; grid-template-columns: 1fr; gap: 16px; }
+</style>
+</head>
+<body>
+<button class="pt-toggle" id="modeToggle" type="button" aria-label="Toggle colour mode">
+  <span id="modeIcon">&#9789;</span> <span id="modeText">Dark</span>
+</button>
+
+<div class="pt-wrap">
+
+  <h1 class="pt-h1">Readonly vs disabled field states</h1>
+  <p class="pt-lede">
+    Starter template prototype for every built-in field type. Readonly content stays legible,
+    selectable, and screen-reader friendly and keeps its place in the submitted value. Disabled
+    content stays genuinely unavailable. Flip the toggle (top right) to check both colour modes.
+  </p>
+
+  <div class="pt-legend" id="legend">
+    <span class="pt-legend-item"><span class="pt-swatch is-edit"></span> Editable: input control, user can change it</span>
+    <span class="pt-legend-item"><span class="pt-swatch is-readonly"></span> Readonly: plain value text, no control</span>
+    <span class="pt-legend-item"><span class="pt-swatch is-disabled"></span> Disabled: greyed control, not focusable</span>
+  </div>
+  <p class="pt-anno">
+    The readonly value borrows <code>sft-review-val</code> typography and the <code>—</code> empty
+    placeholder from the wizard-summary <code>ReviewGroup</code>, but sits in the field's own
+    vertical slot (label above value) instead of the summary's fixed 144px key column, so it fits
+    the two-column form grid and reads identically whether one field is readonly or the whole form is.
+    The readonly label borrows <code>sft-review-key</code>'s treatment too (smaller, subtler), and a
+    hairline sits under each value: together they give the label/value hierarchy and row boundary a
+    record view needs, without a box that would make the value look editable.
+  </p>
+
+  <!-- ============================================================ -->
+  <div class="pt-divider"><h2>1 &middot; View mode (whole form readonly)</h2></div>
+  <!-- ============================================================ -->
+  <p class="pt-note">
+    Form-level <code>readonly</code> (starter setting) plus <code>skipValidation</code> (core setting).
+    Every field renders as label plus value and reads like a record, not a greyed-out form. Empty
+    fields show the <code>—</code> placeholder. No required or optional tags, no placeholders, no suffixes.
+    Each field's own <code>description</code> stays.
+  </p>
+
+  <section class="sft-section" id="view-mode">
+    <header class="sft-section-header">
+      <div>
+        <h2 class="sft-section-title">Team member record</h2>
+        <p class="sft-section-desc">Submitted on 24 Nov 2026. Read-only, cannot be edited here.</p>
+      </div>
+      <span class="sft-pill">View only</span>
+    </header>
+    <div class="sft-grid">
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Full name</span>
+        <p class="sft-readonly-value">Amelia Hartman</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Work email</span>
+        <p class="sft-readonly-value">amelia.hartman@northwind.co</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Role</span>
+        <p class="sft-readonly-value">Engineering manager</p>
+        <p class="sft-field-desc">Determines the default access level.</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Employment type</span>
+        <p class="sft-readonly-value">Full time</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Start date</span>
+        <p class="sft-readonly-value">2 Mar 2026</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Middle name</span>
+        <p class="sft-readonly-value is-empty">—</p>
+      </div>
+      <div class="sft-field sft-span-full">
+        <span class="sft-field-label sft-readonly-label">Short bio</span>
+        <p class="sft-readonly-value is-multiline">Joined Northwind in 2021. Leads the billing platform team.
+Previously built payment tooling at two fintech startups.</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Receives newsletter</span>
+        <p class="sft-readonly-value">Yes</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Signed contract</span>
+        <p class="sft-readonly-value">amelia-hartman-contract.pdf</p>
+      </div>
+    </div>
+  </section>
+  <p class="pt-anno">
+    Readonly text is selectable (drag to highlight and copy) and has no hover or focus ring because
+    it is not an interactive control. Hover and focus states do not apply to any readonly field.
+  </p>
+
+  <!-- ============================================================ -->
+  <div class="pt-divider"><h2>2 &middot; Edit mode (for contrast)</h2></div>
+  <!-- ============================================================ -->
+  <p class="pt-note">
+    The same record as an ordinary editable form. Nothing here changes: this is today's starter
+    rendering, shown only so the readonly and mixed sections read against it.
+  </p>
+
+  <section class="sft-section" id="edit-mode">
+    <header class="sft-section-header">
+      <div>
+        <h2 class="sft-section-title">Team member details</h2>
+        <p class="sft-section-desc">All fields editable.</p>
+      </div>
+    </header>
+    <div class="sft-grid">
+      <div class="sft-field">
+        <label class="sft-field-label">Full name <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control"><input class="sft-input" value="Amelia Hartman"></div></div>
+      </div>
+      <div class="sft-field">
+        <label class="sft-field-label">Work email <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control"><input class="sft-input" value="amelia.hartman@northwind.co"></div></div>
+      </div>
+      <div class="sft-field">
+        <label class="sft-field-label">Role <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control">
+          <select class="sft-select">
+            <option>Engineering manager</option>
+            <option>Software engineer</option>
+            <option>Product designer</option>
+          </select>
+        </div></div>
+      </div>
+      <div class="sft-field">
+        <label class="sft-field-label">Start date <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control"><input class="sft-input" type="date" value="2026-03-02"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <div class="pt-divider"><h2>3 &middot; Mixed edit form (editable + readonly + disabled)</h2></div>
+  <!-- ============================================================ -->
+  <p class="pt-note">
+    The headline case. Editable, readonly, and disabled fields live side by side in one form grid.
+    The three read apart instantly: an input box you can change, plain value text you cannot, and a
+    greyed box that is switched off. Validation states (pristine, invalid, valid) show on the
+    editable fields.
+  </p>
+
+  <section class="sft-section" id="mixed-form">
+    <header class="sft-section-header">
+      <div>
+        <h2 class="sft-section-title">Edit team member</h2>
+        <p class="sft-section-desc">Some fields are set by the system or locked by your role.</p>
+      </div>
+    </header>
+    <div class="sft-grid">
+
+      <!-- editable, pristine -->
+      <div class="sft-field">
+        <label class="sft-field-label">Full name <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control"><input class="sft-input" value="Amelia Hartman"></div></div>
+        <span class="pt-anno" style="margin:0;border:0;padding:0;">Editable, pristine</span>
+      </div>
+
+      <!-- editable, invalid with message -->
+      <div class="sft-field">
+        <label class="sft-field-label">Work email <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control"><input class="sft-input is-invalid" value="amelia.hartman@" aria-invalid="true"></div></div>
+        <span class="sft-error" role="alert">Work email must be a valid email address</span>
+      </div>
+
+      <!-- editable, valid (showValidState on) -->
+      <div class="sft-field">
+        <label class="sft-field-label">Role <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control">
+          <select class="sft-select is-valid">
+            <option>Engineering manager</option>
+            <option>Software engineer</option>
+            <option>Product designer</option>
+          </select>
+        </div></div>
+        <span class="pt-anno" style="margin:0;border:0;padding:0;">Editable, valid (showValidState)</span>
+      </div>
+
+      <!-- readonly (system assigned) -->
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Employee ID</span>
+        <p class="sft-readonly-value is-mono">EMP-20471</p>
+        <p class="sft-field-desc">Assigned by the system when the account was created.</p>
+      </div>
+
+      <!-- readonly date -->
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Start date</span>
+        <p class="sft-readonly-value">2 Mar 2026</p>
+        <p class="sft-field-desc">Set in the hiring record. Contact HR to change it.</p>
+      </div>
+
+      <!-- disabled (depends on approval) -->
+      <div class="sft-field is-disabled">
+        <label class="sft-field-label">Access level <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control">
+          <select class="sft-select" disabled>
+            <option>Standard</option>
+          </select>
+        </div></div>
+        <p class="sft-field-desc">Unlocks once the role change is approved.</p>
+      </div>
+
+      <!-- disabled toggle -->
+      <div class="sft-switch-field is-disabled sft-span-full">
+        <div class="sft-switch-field-text">
+          <label class="sft-switch-field-label">Account suspended <span class="sft-tag-optional">Optional</span></label>
+          <p class="sft-switch-field-desc">Only an administrator can change this.</p>
+        </div>
+        <span class="sft-switch is-disabled"><span class="sft-switch-track"></span><span class="sft-switch-thumb"></span></span>
+      </div>
+
+    </div>
+  </section>
+  <p class="pt-anno">
+    Responsive: the grid is one column below 768px and two columns above, so a readonly field and
+    its editable neighbour stack cleanly on mobile and pair up on desktop. Each field keeps its own
+    grid cell, so the differing heights of a value line and a 40px input never misalign.
+  </p>
+
+  <!-- ============================================================ -->
+  <div class="pt-divider"><h2>4 &middot; Readonly rendering per field type</h2></div>
+  <!-- ============================================================ -->
+  <p class="pt-note">
+    Every built-in type, readonly. Each shows its display value, never its raw stored key: the
+    option label for select and radio, a locale-formatted value for the date-ish types, Yes or No
+    for a checkbox, the filename for a file. Empty always shows <code>—</code>.
+  </p>
+
+  <section class="sft-section">
+    <div class="sft-grid">
+
+      <div class="sft-field" id="readonly-text">
+        <span class="sft-field-label sft-readonly-label">text</span>
+        <p class="sft-readonly-value">Amelia Hartman</p>
+      </div>
+      <div class="sft-field" id="readonly-number">
+        <span class="sft-field-label sft-readonly-label">number</span>
+        <p class="sft-readonly-value">7</p>
+      </div>
+      <div class="sft-field" id="readonly-email">
+        <span class="sft-field-label sft-readonly-label">email</span>
+        <p class="sft-readonly-value">amelia.hartman@northwind.co</p>
+      </div>
+      <div class="sft-field" id="readonly-tel">
+        <span class="sft-field-label sft-readonly-label">tel</span>
+        <p class="sft-readonly-value">+44 20 7946 0318</p>
+      </div>
+      <div class="sft-field" id="readonly-url">
+        <span class="sft-field-label sft-readonly-label">url</span>
+        <p class="sft-readonly-value">https://northwind.co/team/amelia</p>
+      </div>
+      <div class="sft-field" id="readonly-date">
+        <span class="sft-field-label sft-readonly-label">date</span>
+        <p class="sft-readonly-value">2 Mar 2026</p>
+      </div>
+      <div class="sft-field" id="readonly-time">
+        <span class="sft-field-label sft-readonly-label">time</span>
+        <p class="sft-readonly-value">09:30</p>
+      </div>
+      <div class="sft-field" id="readonly-datetime">
+        <span class="sft-field-label sft-readonly-label">datetime-local</span>
+        <p class="sft-readonly-value">2 Mar 2026, 09:30</p>
+      </div>
+      <div class="sft-field" id="readonly-select">
+        <span class="sft-field-label sft-readonly-label">select</span>
+        <p class="sft-readonly-value">Engineering manager</p>
+      </div>
+      <div class="sft-field" id="readonly-checkbox">
+        <span class="sft-field-label sft-readonly-label">checkbox</span>
+        <p class="sft-readonly-value">Yes</p>
+      </div>
+      <div class="sft-field" id="readonly-password">
+        <span class="sft-field-label sft-readonly-label">password</span>
+        <p class="sft-readonly-value is-mono">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</p>
+      </div>
+      <div class="sft-field" id="readonly-file">
+        <span class="sft-field-label sft-readonly-label">file</span>
+        <p class="sft-readonly-value">amelia-hartman-contract.pdf</p>
+      </div>
+
+      <div class="sft-field sft-span-full" id="readonly-radio">
+        <span class="sft-field-label sft-readonly-label">radio</span>
+        <p class="sft-readonly-value">Full time</p>
+      </div>
+
+      <div class="sft-field sft-span-full" id="readonly-textarea">
+        <span class="sft-field-label sft-readonly-label">textarea</span>
+        <p class="sft-readonly-value is-multiline">Joined Northwind in 2021. Leads the billing platform team.
+Previously built payment tooling at two fintech startups.</p>
+      </div>
+
+    </div>
+  </section>
+  <p class="pt-anno" id="readonly-password-note">
+    Open question (flagged in the spec): a readonly <code>password</code> shows a fixed mask
+    (<code>••••••••••••</code>, not the real length) rather than the plaintext secret. Showing a
+    copyable password on a view page is almost never wanted, but the spec did not settle this. See
+    the Design section note.
+  </p>
+  <p class="pt-anno">
+    Dates, times, and datetime-local are locale-formatted through the FEAT-012
+    <code>formatLocaleDate</code> util (extended to time and datetime-local). The datetime-local
+    value keeps its stored wall-clock time and is never shifted through UTC. A value that does not
+    parse falls back to printing the raw stored string.
+  </p>
+
+  <!-- ============================================================ -->
+  <div class="pt-divider"><h2>5 &middot; Containers: group, array, choice</h2></div>
+  <!-- ============================================================ -->
+
+  <p class="pt-note">A readonly <strong>group</strong>: the heading and divider stay, every child field is readonly, no add or remove.</p>
+  <section class="sft-section">
+    <div class="sft-grid">
+      <div class="sft-group sft-span-full" id="readonly-group">
+        <div class="sft-group-header">
+          <div class="sft-group-heading">
+            <span class="sft-choice-group-title">Emergency contact</span>
+            <p class="sft-field-desc">Who to reach if we cannot reach the team member.</p>
+          </div>
+        </div>
+        <div class="sft-choice-group-body">
+          <div class="sft-field">
+            <span class="sft-field-label sft-readonly-label">Name</span>
+            <p class="sft-readonly-value">Daniel Hartman</p>
+          </div>
+          <div class="sft-field">
+            <span class="sft-field-label sft-readonly-label">Relationship</span>
+            <p class="sft-readonly-value">Spouse</p>
+          </div>
+          <div class="sft-field">
+            <span class="sft-field-label sft-readonly-label">Phone</span>
+            <p class="sft-readonly-value">+44 20 7946 1122</p>
+          </div>
+          <div class="sft-field">
+            <span class="sft-field-label sft-readonly-label">Alternative phone</span>
+            <p class="sft-readonly-value is-empty">—</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="pt-note">A readonly <strong>array</strong>: each existing occurrence is a read-only repeater row (the count pill stays), with no Add button in the footer and no trash Remove per row.</p>
+  <section class="sft-section" id="readonly-array">
+    <header class="sft-section-header">
+      <div>
+        <h2 class="sft-section-title">Previous roles</h2>
+        <p class="sft-section-desc">Work history on file.</p>
+      </div>
+      <span class="sft-pill">2 roles</span>
+    </header>
+    <div class="sft-readonly-items">
+      <div class="sft-repeater">
+        <div class="sft-repeater-header">
+          <div class="sft-repeater-title-group">
+            <span class="sft-repeater-badge">1</span>
+            <p class="sft-repeater-title">Role</p>
+          </div>
+        </div>
+        <div class="sft-grid" style="margin-top:0;">
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Company</span><p class="sft-readonly-value">Meridian Pay</p></div>
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Title</span><p class="sft-readonly-value">Senior engineer</p></div>
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Years</span><p class="sft-readonly-value">2018 to 2021</p></div>
+        </div>
+      </div>
+      <div class="sft-repeater">
+        <div class="sft-repeater-header">
+          <div class="sft-repeater-title-group">
+            <span class="sft-repeater-badge">2</span>
+            <p class="sft-repeater-title">Role</p>
+          </div>
+        </div>
+        <div class="sft-grid" style="margin-top:0;">
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Company</span><p class="sft-readonly-value">Finchley Labs</p></div>
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Title</span><p class="sft-readonly-value">Engineer</p></div>
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Years</span><p class="sft-readonly-value">2016 to 2018</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="pt-anno">
+    An empty readonly array shows the <code>—</code> placeholder in the value position, the same as
+    any other empty field. There is no empty-state dashed card and no "Add first" button, because
+    nothing can be added here.
+  </p>
+
+  <p class="pt-note">A readonly <strong>choice</strong> (single-select): only the selected branch is shown, as its label plus that branch's readonly fields. No picker cards, no switching.</p>
+  <section class="sft-section" id="readonly-choice">
+    <header class="sft-section-header">
+      <div>
+        <h2 class="sft-section-title">Compensation</h2>
+        <p class="sft-section-desc">How this team member is paid.</p>
+      </div>
+    </header>
+    <div class="sft-grid">
+      <div class="sft-field sft-span-full">
+        <span class="sft-field-label sft-readonly-label">Type</span>
+        <p class="sft-readonly-value">Annual salary</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Amount</span>
+        <p class="sft-readonly-value">£88,000</p>
+      </div>
+      <div class="sft-field">
+        <span class="sft-field-label sft-readonly-label">Currency</span>
+        <p class="sft-readonly-value">GBP</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="pt-note">A readonly <strong>repeatable choice</strong>: each active occurrence is a read-only row showing its branch label and fields, no add bar.</p>
+  <section class="sft-section" id="readonly-choice-array">
+    <header class="sft-section-header">
+      <div>
+        <h2 class="sft-section-title">Allowances</h2>
+        <p class="sft-section-desc">Recurring additions on file.</p>
+      </div>
+      <span class="sft-pill">2 items</span>
+    </header>
+    <div class="sft-readonly-items">
+      <div class="sft-repeater">
+        <div class="sft-repeater-header">
+          <div class="sft-repeater-title-group">
+            <span class="sft-repeater-badge">1</span>
+            <p class="sft-repeater-title">Travel</p>
+          </div>
+        </div>
+        <div class="sft-grid" style="margin-top:0;">
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Monthly amount</span><p class="sft-readonly-value">£120</p></div>
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Notes</span><p class="sft-readonly-value is-empty">—</p></div>
+        </div>
+      </div>
+      <div class="sft-repeater">
+        <div class="sft-repeater-header">
+          <div class="sft-repeater-title-group">
+            <span class="sft-repeater-badge">2</span>
+            <p class="sft-repeater-title">Equipment</p>
+          </div>
+        </div>
+        <div class="sft-grid" style="margin-top:0;">
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">One-off amount</span><p class="sft-readonly-value">£800</p></div>
+          <div class="sft-field"><span class="sft-field-label sft-readonly-label">Notes</span><p class="sft-readonly-value">Laptop and monitor</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <div class="pt-divider"><h2>6 &middot; States: empty, error, precedence</h2></div>
+  <!-- ============================================================ -->
+
+  <section class="sft-section">
+    <div class="sft-grid">
+
+      <div class="sft-field" id="state-empty">
+        <span class="sft-field-label sft-readonly-label">Empty readonly value</span>
+        <p class="sft-readonly-value is-empty">—</p>
+        <p class="pt-anno" style="margin:0;border:0;padding:0;">Empty state. The <code>—</code> placeholder, subtle colour.</p>
+      </div>
+
+      <div class="sft-field" id="state-error">
+        <span class="sft-field-label sft-readonly-label">National insurance number</span>
+        <p class="sft-readonly-value is-empty">—</p>
+        <span class="sft-error" role="alert">National insurance number is required</span>
+        <p class="pt-anno" style="margin:0;border:0;padding:0;">
+          Guardrail. A readonly field that still carries a required rule (no <code>skipValidation</code>)
+          keeps showing its error, never a silent dead end. In dev a one-time <code>console.warn</code>
+          also fires naming the field.
+        </p>
+      </div>
+
+      <div class="sft-field" id="state-both">
+        <span class="sft-field-label sft-readonly-label">Legacy reference</span>
+        <p class="sft-readonly-value is-mono">REF-5521</p>
+        <p class="pt-anno" style="margin:0;border:0;padding:0;">
+          Readonly + disabled on the same field. Readonly wins visually (stays legible and
+          selectable). What <code>skipValidation</code> resolves to governs its rules independently.
+        </p>
+      </div>
+
+      <div class="sft-field is-disabled" id="state-disabled">
+        <label class="sft-field-label">Disabled, for contrast <span class="sft-tag-optional">Optional</span></label>
+        <div class="sft-field-control-row"><div class="sft-field-control"><input class="sft-input" value="Switched off" disabled></div></div>
+        <p class="pt-anno" style="margin:0;border:0;padding:0;">
+          Disabled is unchanged: real native <code>disabled</code>, greyed box, not focusable, tag still shown.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <div class="pt-divider"><h2>Reference: the ReviewGroup this reuses</h2></div>
+  <!-- ============================================================ -->
+  <p class="pt-note">
+    For reference only, not changed by this feature. The wizard-summary <code>ReviewGroup</code>
+    keeps its horizontal 144px key column. The readonly field chrome above reuses its value
+    typography and <code>—</code> placeholder, restyled vertically to fit the form grid.
+  </p>
+  <div class="sft-review-group" id="reference-reviewgroup">
+    <header class="sft-review-header">
+      <p class="sft-review-title">Team member</p>
+      <span class="sft-btn" style="color:var(--sft-danger-text);font-size:12px;">Edit</span>
+    </header>
+    <dl class="sft-review-list">
+      <div class="sft-review-row"><dt class="sft-review-key">Full name</dt><dd class="sft-review-val">Amelia Hartman</dd></div>
+      <div class="sft-review-row"><dt class="sft-review-key">Role</dt><dd class="sft-review-val">Engineering manager</dd></div>
+      <div class="sft-review-row"><dt class="sft-review-key">Middle name</dt><dd class="sft-review-val">—</dd></div>
+    </dl>
+  </div>
+
+</div>
+
+<script>
+  var root = document.documentElement;
+  var btn = document.getElementById('modeToggle');
+  var icon = document.getElementById('modeIcon');
+  var text = document.getElementById('modeText');
+  function sync() {
+    var dark = root.classList.contains('dark');
+    icon.innerHTML = dark ? '&#9728;' : '&#9789;';
+    text.textContent = dark ? 'Light' : 'Dark';
+  }
+  btn.addEventListener('click', function () {
+    root.classList.toggle('dark');
+    sync();
+  });
+  sync();
+</script>
+</body>
+</html>

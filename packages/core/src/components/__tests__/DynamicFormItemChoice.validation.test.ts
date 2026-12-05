@@ -2117,4 +2117,140 @@ describe('component DynamicFormItemChoice', () => {
       expect((wrapper.vm as any).$.setupState.meta.valid).toBe(false);
     });
   });
+
+  describe('skipValidation', () => {
+    it('suppresses choiceMinOccurs, choiceMaxOccurs, and maxOccursTotal when the choice\'s own skipValidation resolves true', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'pick',
+            fieldOptions: { label: 'Pick One' },
+            skipValidation: true,
+            choice: [
+              { name: 'opt1', fieldOptions: { label: 'Option 1' } },
+              { name: 'opt2', fieldOptions: { label: 'Option 2' } },
+            ],
+          }],
+        },
+      });
+      await flushPromises();
+
+      expect(combinedValidationCount(wrapper, 'pick')).toBe(0);
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="pick-error-message"]').exists()).toBe(false);
+    });
+
+    it('suppresses choiceMinOccurs when an ancestor group\'s explicit skipValidation cascades down, with no explicit value on the choice itself', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'outer',
+            type: 'heading',
+            skipValidation: true,
+            children: [{
+              name: 'pick',
+              fieldOptions: { label: 'Pick One' },
+              minOccurs: 1,
+              choice: [
+                { name: 'opt1', fieldOptions: { label: 'Option 1' } },
+                { name: 'opt2', fieldOptions: { label: 'Option 2' } },
+              ],
+            }],
+          }] as any,
+        },
+      });
+      await flushPromises();
+
+      expect(combinedValidationCount(wrapper, 'outer.pick')).toBe(0);
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="outer.pick-error-message"]').exists()).toBe(false);
+    });
+
+    it('suppresses a branch\'s own restriction once the choice\'s skipValidation cascades to it', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'pick',
+            fieldOptions: { label: 'Pick One' },
+            skipValidation: true,
+            choice: [
+              { name: 'opt1', fieldOptions: { label: 'Option 1' }, restriction: { minLength: 5 } },
+              { name: 'opt2', fieldOptions: { label: 'Option 2' } },
+            ],
+          }],
+          settings: { messages: { minLength: '{field} must be at least {0} characters' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[id="pick.opt1"]').setValue('x');
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="pick.opt1-error-message"]').exists()).toBe(false);
+    });
+
+    it('a single branch\'s own skipValidation suppresses only that branch\'s own rules, leaving the choice-level occurrence rule unaffected', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'pick',
+            fieldOptions: { label: 'Pick One' },
+            choice: [
+              { name: 'opt1', fieldOptions: { label: 'Option 1' }, restriction: { minLength: 5 }, skipValidation: true },
+              { name: 'opt2', fieldOptions: { label: 'Option 2' } },
+            ],
+          }],
+          settings: { messages: { choiceMinOccurs: 'Choice required', minLength: '{field} must be at least {0} characters' } },
+        },
+      });
+      await flushPromises();
+
+      // Nothing filled in yet: the choice-level occurrence rule still fires, since the
+      // skip-validated branch's own emptiness does not satisfy the choice's own occurrence count.
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="pick-error-message"]').text()).toContain('Choice required');
+
+      // The skip-validated branch's own restriction never fires, even with an invalid value.
+      await wrapper.find('[id="pick.opt1"]').setValue('x');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="pick.opt1-error-message"]').exists()).toBe(false);
+      // Filling opt1 satisfies the choice-level minimum, value-driven as usual in auto mode.
+      expect(wrapper.find('[data-testid="pick-error-message"]').exists()).toBe(false);
+    });
+
+    it('keeps the choice-level occurrence rule when skipValidation is never set', async () => {
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'pick',
+            fieldOptions: { label: 'Pick One' },
+            choice: [
+              { name: 'opt1', fieldOptions: { label: 'Option 1' } },
+              { name: 'opt2', fieldOptions: { label: 'Option 2' } },
+            ],
+          }],
+          settings: { messages: { choiceMinOccurs: 'Choice required' } },
+        },
+      });
+      await flushPromises();
+
+      await wrapper.find('[data-testid="submit"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="pick-error-message"]').text()).toContain('Choice required');
+    });
+  });
 });

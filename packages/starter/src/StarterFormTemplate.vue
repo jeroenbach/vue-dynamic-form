@@ -6,9 +6,11 @@
 import type { DynamicFormTemplate as _DynamicFormTemplate, MetadataConfiguration } from '@bach.software/vue-dynamic-form';
 import type { IconOverrideProps } from '@/iconOverride';
 import type { StarterLanguagePack, StarterPackLookup } from '@/languagePack';
+import type { ReadonlyDisplayFieldMetadata, ReadonlyDisplayPack } from '@/readonlyDisplay';
+import type { FieldCascadeFieldMetadata, FieldCascadeSettings } from '@/useFieldCascade';
 import { DynamicFormTemplate, isPathInSection } from '@bach.software/vue-dynamic-form';
 import { useFormErrors } from 'vee-validate';
-import { nextTick, provide, toValue, useSlots } from 'vue';
+import { computed, nextTick, provide, toValue, useAttrs, useSlots, watchEffect } from 'vue';
 import ArrayField from '@/ArrayField.vue';
 import ArraySectionCard from '@/ArraySectionCard.vue';
 import CheckboxField from '@/CheckboxField.vue';
@@ -28,6 +30,7 @@ import NumberInput from '@/NumberInput.vue';
 import PasswordInput from '@/PasswordInput.vue';
 import PasswordStrengthBar from '@/PasswordStrengthBar.vue';
 import RadioGroup from '@/RadioGroup.vue';
+import { formatReadonlyValue } from '@/readonlyDisplay';
 import RepeaterCard from '@/RepeaterCard.vue';
 import ReviewGroup from '@/ReviewGroup.vue';
 import SectionCard from '@/SectionCard.vue';
@@ -35,6 +38,7 @@ import SelectInput from '@/SelectInput.vue';
 import Textarea from '@/Textarea.vue';
 import TextInput from '@/TextInput.vue';
 import ToggleSwitch from '@/ToggleSwitch.vue';
+import { useFieldCascade } from '@/useFieldCascade';
 
 type TemplateSlots<T extends MetadataConfiguration>
   = NonNullable<ReturnType<typeof _DynamicFormTemplate<T>>['__ctx']>['slots'];
@@ -60,6 +64,58 @@ const slots = useSlots();
 
 // The fallback markup is written against the built-in catalogue; the generic only widens the slot scopes consumers see.
 const metadata = (metadataConfiguration ?? starterMetadata) as typeof starterMetadata;
+
+// #region readonly-disabled-cascade
+// `fieldMetadata`/`settings`/`disabled` are not declared props of this component: the engine
+// binds them as plain attrs on the per-node template instance it creates (see DynamicFormItem's
+// `<component :is="template">` usage), the same channel the slot-scope `s` object below is built
+// from. Reading them here too, at setup time, is what lets the cascade resolve once per node
+// instance regardless of which named slot template ends up actually rendering.
+const attrs = useAttrs() as unknown as {
+  fieldMetadata?: FieldCascadeFieldMetadata & {
+    path?: string
+    minOccurs?: number
+    restriction?: unknown
+    validation?: unknown
+  }
+  settings?: FieldCascadeSettings
+  disabled?: boolean
+};
+
+const { effectiveReadonly, effectiveDisabled, effectiveSkipValidation } = useFieldCascade(
+  () => attrs.fieldMetadata,
+  () => attrs.settings,
+  () => attrs.disabled,
+);
+
+// A field that is both readonly and disabled renders readonly: it must stay legible and
+// selectable, so it never carries the dimmed `is-disabled` look.
+const visualDisabled = computed(() => effectiveDisabled.value && !effectiveReadonly.value);
+
+// Dev-only guardrail: a readonly field that is not effectively skip-validated can still fail a
+// rule the user has no visible control left to fix. Keyed by path at module scope, matching the
+// existing warn-once convention elsewhere in the codebase, so it fires once per field regardless
+// of how many times this component instance re-renders.
+const warnedReadonlyPaths = new Set<string>();
+
+watchEffect(() => {
+  if (!import.meta.env.DEV)
+    return;
+
+  const path = attrs.fieldMetadata?.path;
+  if (!path || !effectiveReadonly.value || effectiveSkipValidation.value || warnedReadonlyPaths.has(path))
+    return;
+
+  const stillValidated = (attrs.fieldMetadata?.minOccurs ?? 0) >= 1
+    || !!attrs.fieldMetadata?.restriction
+    || !!attrs.fieldMetadata?.validation;
+  if (!stillValidated)
+    return;
+
+  warnedReadonlyPaths.add(path);
+  console.warn(`[vue-dynamic-form-starter] "${path}" is readonly but its effective skipValidation is not true, so it can still fail a validation rule with no visible control left to fix it. Set skipValidation on the field, an ancestor, or settings.skipValidation.`);
+});
+// #endregion readonly-disabled-cascade
 
 // #region text-mode-inputs
 // Settings as the number/date formatting path reads them; the full settings object carries more.
@@ -89,7 +145,7 @@ function textModeInputAttrs(s: {
     'id': s.fieldMetadata.path,
     'dataTestid': `${s.fieldMetadata.path}-input`,
     'autocomplete': s.fieldMetadata.autocomplete,
-    'disabled': s.fieldMetadata.disabled || s.disabled,
+    'disabled': visualDisabled.value,
     'errorMessage': s.fieldContext.errorMessage.value,
     'placeholder': s.fieldMetadata.placeholder,
     'aria-describedby': ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, hasError),
@@ -226,6 +282,17 @@ function resolveStrengthLabels(s: PackSettings) {
       }
     : pack?.password?.strengthLabels;
 }
+
+// Threads the active pack's locale and checkbox boolean labels into formatReadonlyValue, so a
+// readonly date-ish value and a readonly checkbox stay in step with whatever pack/locale the
+// rest of the chrome is currently showing.
+function readonlyPack(s: { settings: LocaleSettings }): ReadonlyDisplayPack {
+  return {
+    locale: numberLocale(s),
+    checkboxTrueLabel: packText(s, 'checkbox.trueLabel', 'Yes'),
+    checkboxFalseLabel: packText(s, 'checkbox.falseLabel', 'No'),
+  };
+}
 // #endregion language-pack
 
 // #region password-strength-announce
@@ -292,6 +359,14 @@ const handledSlotNames = new Set([
   'icon',
 ]);
 
+// A scalar choice-array occurrence (no children of its own) renders straight into an "-input"
+// dispatch with no FormField wrapper in between, since the RepeaterCard title already carries
+// its label; this is the readonly value for that one shape, computed once per render instead of
+// recomputing it for the text, and each of the three modifier classes.
+function scalarItemReadonlyValue(s: { fieldMetadata: ReadonlyDisplayFieldMetadata, fieldContext: { value: { value: unknown } }, settings: LocaleSettings }) {
+  return formatReadonlyValue(s.fieldMetadata, s.fieldContext.value.value, readonlyPack(s));
+}
+
 // Any other consumer slot (a per-type slot like `richText-input`, or a dedicated slot for a
 // built-in type like `text-input`) must be handed to the dispatcher itself, or it would never
 // be considered and the field would silently fall back to the built-in markup. Resolved at
@@ -316,9 +391,9 @@ function passthroughSlotNames() {
           :required="s.required"
           :showRequiredOrOptional="s.settings.showRequiredOrOptional"
           :optionalText="packText(s, 'optionalText')"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
-          :canAddItems="s.canAddItems"
-          :canRemoveItems="s.canRemoveItems"
+          :disabled="visualDisabled"
+          :canAddItems="!effectiveReadonly && s.canAddItems"
+          :canRemoveItems="!effectiveReadonly && s.canRemoveItems"
           :addButtonText="packText(s, 'array.groupAddButtonText')"
           :removeButtonText="packText(s, 'array.removeButtonText')"
           :errorMessage="s.fieldContext.errorMessage.value"
@@ -337,7 +412,9 @@ function passthroughSlotNames() {
           v-show="!s.fieldMetadata.hide"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
+          :readonly="effectiveReadonly"
+          :readonlyValue="formatReadonlyValue(s.fieldMetadata, s.fieldContext.value.value, readonlyPack(s))"
           :inputId="s.fieldMetadata.path"
           :groupLabel="s.fieldMetadata.type === 'radio' || s.fieldMetadata.type === 'file'"
           :dataTestid="s.fieldMetadata.path"
@@ -383,6 +460,8 @@ function passthroughSlotNames() {
           class="sft-span-full"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
+          :readonly="effectiveReadonly"
+          :readonlyValue="formatReadonlyValue(s.fieldMetadata, s.fieldContext.value.value, readonlyPack(s))"
           :inputId="s.fieldMetadata.path"
           :dataTestid="s.fieldMetadata.path"
           :description="s.fieldMetadata.description"
@@ -421,8 +500,9 @@ function passthroughSlotNames() {
           :colStart="s.fieldMetadata.colStart"
           :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
-          :canAddItems="s.canAddItems"
+          :disabled="visualDisabled"
+          :readonly="effectiveReadonly"
+          :canAddItems="!effectiveReadonly && s.canAddItems"
           :itemsLength="(s.fieldContext.value.value as unknown[] | undefined)?.length ?? 0"
           :itemsName="s.fieldMetadata.array?.itemName"
           :itemsNamePlural="s.fieldMetadata.array?.itemNamePlural"
@@ -450,7 +530,8 @@ function passthroughSlotNames() {
           :noItemsTitle="packText(s, 'array.noItemsTitle', undefined, { itemNamePlural: s.fieldMetadata.array?.itemNamePlural ?? 'items' })"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
-          :canAddItems="s.canAddItems"
+          :readonly="effectiveReadonly"
+          :canAddItems="!effectiveReadonly && s.canAddItems"
           :itemsCount="(s.fieldContext.value.value as unknown[] | undefined)?.length ?? 0"
           :itemsName="s.fieldMetadata.array?.itemName"
           :itemsNamePlural="s.fieldMetadata.array?.itemNamePlural"
@@ -475,6 +556,7 @@ function passthroughSlotNames() {
           :index="s.index"
           :title="s.fieldMetadata.array?.itemFieldForTitle && (s.fieldContext.value.value as any)?.[s.fieldMetadata.array?.itemFieldForTitle]"
           :placeholderTitle="packText(s, 'array.newItemTitle', 'New {itemName}', { itemName: s.fieldMetadata.array?.itemName ?? 'item' })"
+          :readonly="effectiveReadonly"
           :canRemove="s.canRemoveItems"
           :removeButtonText="packText(s, 'array.removeButtonText')"
           :removeAriaLabel="packText(s, 'array.removeAriaLabel')"
@@ -500,7 +582,8 @@ function passthroughSlotNames() {
           :required="s.required"
           :showRequiredOrOptional="s.settings.showRequiredOrOptional"
           :optionalText="packText(s, 'optionalText')"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
+          :readonly="effectiveReadonly"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
         >
@@ -522,12 +605,13 @@ function passthroughSlotNames() {
           :description="s.fieldMetadata.description"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
-          :options="s.fieldMetadata.choicePicker?.show ? s.fieldMetadata.choice.map((x: any) => ({ value: x.name, title: toValue(x.fieldOptions?.label), description: x.choicePicker?.description ?? x.description, icon: x.iconName, disabled: x.disabled })) : undefined"
+          :options="(s.fieldMetadata.choicePicker?.show || effectiveReadonly) ? s.fieldMetadata.choice.map((x: any) => ({ value: x.name, title: toValue(x.fieldOptions?.label), description: x.choicePicker?.description ?? x.description, icon: x.iconName, disabled: x.disabled })) : undefined"
           :activeChoiceOccurrences="s.activeChoiceOccurrences"
           :addChoiceOccurrence="s.addChoiceOccurrence"
           :removeChoiceOccurrence="s.removeChoiceOccurrence"
           :ariaLabel="packText(s, 'choicePicker.ariaLabel')"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
+          :readonly="effectiveReadonly"
         >
           <slot name="input" :selectedOption v-bind="s.slotProps ?? {}">
             <slot :selectedOption v-bind="s.slotProps ?? {}" />
@@ -553,6 +637,7 @@ function passthroughSlotNames() {
           :maxOccurs="s.fieldMetadata.maxOccurs"
           :addButtonText="packText(s, 'choicePicker.addButtonText')"
           :limitReachedText="packText(s, 'choicePicker.limitReachedText')"
+          :readonly="effectiveReadonly"
         >
           <slot name="input" v-bind="s.slotProps ?? {}">
             <slot v-bind="s.slotProps ?? {}" />
@@ -572,13 +657,25 @@ function passthroughSlotNames() {
           :displayNumber="s.globalIndex + 1"
           :title="toValue(s.fieldContext.label)"
           :placeholderTitle="packText(s, 'array.newItemTitle', 'New {itemName}', { itemName: String(s.branchKey) })"
+          :readonly="effectiveReadonly"
           :canRemove="s.canRemoveItems"
           :removeButtonText="packText(s, 'array.removeButtonText')"
           :removeAriaLabel="packText(s, 'array.removeAriaLabel')"
           :dataTestid="s.fieldMetadata.path"
           @remove="handleRemoveItem(s)"
         >
-          <slot name="input" v-bind="s.slotProps ?? {}">
+          <!-- A scalar branch occurrence (no children of its own) renders straight into an
+          "-input" dispatch with no FormField wrapper in between, since the RepeaterCard title
+          above already carries its label; readonly must therefore render here directly rather
+          than relying on a FormField readonly branch further down that this shape never reaches. -->
+          <p
+            v-if="effectiveReadonly && !s.fieldMetadata.children?.length"
+            class="sft-readonly-value"
+            :class="{ 'is-empty': scalarItemReadonlyValue(s).isEmpty, 'is-multiline': scalarItemReadonlyValue(s).isMultiline, 'is-mono': scalarItemReadonlyValue(s).isMono }"
+          >
+            {{ scalarItemReadonlyValue(s).text }}
+          </p>
+          <slot v-else name="input" v-bind="s.slotProps ?? {}">
             <slot v-bind="s.slotProps ?? {}" />
           </slot>
         </RepeaterCard>
@@ -597,7 +694,9 @@ function passthroughSlotNames() {
           :required="s.required"
           :showRequiredOrOptional="s.settings.showRequiredOrOptional"
           :optionalText="packText(s, 'optionalText')"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
+          :readonly="effectiveReadonly"
+          :readonlyValue="formatReadonlyValue(s.fieldMetadata, s.fieldContext.value.value, readonlyPack(s))"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
         >
@@ -683,7 +782,7 @@ function passthroughSlotNames() {
           :options="s.fieldMetadata.options"
           :autocomplete="s.fieldMetadata.autocomplete"
           :placeholder="resolvePackText(s.fieldMetadata.placeholder, s.settings.activePack, 'select.placeholder')"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :aria-describedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
           :data-field-state="s.settings.showValidState ? inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) : undefined"
@@ -700,7 +799,7 @@ function passthroughSlotNames() {
           :id="s.fieldMetadata.path"
           :dataTestid="`${s.fieldMetadata.path}-input`"
           :value="s.fieldContext.value.value"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :placeholder="s.fieldMetadata.placeholder"
           :autocomplete="s.fieldMetadata.autocomplete"
@@ -720,7 +819,7 @@ function passthroughSlotNames() {
           :dataTestid="`${s.fieldMetadata.path}-input`"
           :value="s.fieldContext.value.value"
           :options="s.fieldMetadata.options"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :aria-labelledby="`${s.fieldMetadata.path}-label`"
           :aria-describedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
@@ -741,7 +840,7 @@ function passthroughSlotNames() {
           :changeButtonText="packText(s, 'file.changeButtonText')"
           :noFileText="packText(s, 'file.noFileText')"
           :clearAriaLabel="packText(s, 'file.clearAriaLabel')"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :ariaLabelledby="`${s.fieldMetadata.path}-label`"
           :ariaDescribedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
@@ -757,7 +856,7 @@ function passthroughSlotNames() {
           :dataTestid="`${s.fieldMetadata.path}-input`"
           :checked="s.fieldContext.value.value"
           :label="toValue(s.fieldContext.label)"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
           :falseAsUndefined="s.fieldMetadata.checkbox?.falseAsUndefined"
           :ariaInvalid="s.fieldContext.errorMessage.value ? true : undefined"
           :ariaDescribedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
@@ -773,7 +872,7 @@ function passthroughSlotNames() {
           :id="s.fieldMetadata.path"
           :dataTestid="`${s.fieldMetadata.path}-input`"
           :value="s.fieldContext.value.value"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
+          :disabled="visualDisabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :placeholder="s.fieldMetadata.placeholder"
           :autocomplete="s.fieldMetadata.autocomplete"

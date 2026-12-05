@@ -51,6 +51,15 @@ export type DynamicFormSettings<
   validateWhenInError?: boolean
 
   /**
+   * Form-wide default for `FieldMetadata.skipValidation`. Applies to every field that has no
+   * explicit `skipValidation` of its own and no ancestor with an explicit value. See
+   * `FieldMetadata.skipValidation` for the full cascade and the rules it suppresses.
+   *
+   * Defaults to false (validation runs as normal).
+   */
+  skipValidation?: boolean
+
+  /**
    * Use this setting to override the default text of the validation messages.
    *
    * Each message accepts either a `string` template or a `(ctx) => string` function.

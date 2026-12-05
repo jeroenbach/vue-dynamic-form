@@ -48,6 +48,8 @@ export interface Props extends /* @vue-ignore */ SectionCardProps {
   disabled?: boolean
   /** Deselects a branch; used below to clear the selection when the choice becomes disabled. */
   removeChoiceOccurrence?: (branchKey: string, index?: number) => void
+  /** Renders the selected branch's label as plain text instead of the picker cards. */
+  readonly?: boolean
 }
 
 const {
@@ -58,6 +60,15 @@ const {
   removeChoiceOccurrence,
   ariaLabel = 'Choose an option',
 } = defineProps<Props>();
+
+// The branch's own title when the picker is shown; falls back to the raw branch key so a
+// readonly choice still shows something sensible when `choicePicker.show` was never turned on.
+const selectedOptionLabel = computed(() => {
+  const branchKey = activeChoiceOccurrences?.[0]?.branchKey;
+  if (!branchKey)
+    return undefined;
+  return options?.find(option => option.value === branchKey)?.title ?? branchKey;
+});
 
 // `errorMessage` is declared on SectionCardProps, not on this component's own runtime props
 // (the SectionCardProps extension is type-only), so it reaches SectionCard through attrs
@@ -143,8 +154,15 @@ function onCardKeydown(event: KeyboardEvent, value: string, direction: 1 | -1) {
 
 <template>
   <SectionCard v-bind="$props">
+    <p
+      v-if="readonly"
+      class="sft-readonly-value"
+      :class="{ 'is-empty': !selectedOptionLabel }"
+    >
+      {{ selectedOptionLabel ?? '—' }}
+    </p>
     <div
-      v-if="options?.length"
+      v-else-if="options?.length"
       class="sft-choice-grid"
       :class="gridCols"
       role="radiogroup"
