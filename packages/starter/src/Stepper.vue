@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useId } from 'vue';
+import { interpolatePackText } from '@/languagePack';
 import StarterIcon from '@/StarterIcon.vue';
 
 export interface Step {
@@ -42,9 +43,10 @@ const {
 defineEmits<Emits>();
 
 function stepLabel(index: number): string {
-  const label = stepAriaLabel
-    .replace('{number}', String(index + 1))
-    .replace('{title}', steps[index]?.title ?? '');
+  const label = interpolatePackText(stepAriaLabel, {
+    number: String(index + 1),
+    title: steps[index]?.title ?? '',
+  });
   return steps[index]?.hasError ? `${label}${stepErrorAriaLabelSuffix}` : label;
 }
 

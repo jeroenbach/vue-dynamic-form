@@ -4,15 +4,20 @@ How to configure the starter template form-wide (the `settings` object) and how 
 
 ## Settings
 
-The starter adds three properties to the core `settings` object of `DynamicForm`. Type the object with `StarterDynamicFormSettings` to get these and the [core settings](/reference/dynamic-form#settings-reference) checked:
+The starter adds four properties to the core `settings` object of `DynamicForm`. Type the object with `StarterDynamicFormSettings` to get these and the [core settings](/reference/dynamic-form#settings-reference) checked:
 
 ```vue
 <script lang="ts" setup>
 import type { StarterDynamicFormSettings } from '@bach.software/vue-dynamic-form-starter';
+import { starterMessages } from '@bach.software/vue-dynamic-form-starter';
+import { nlStarterPack } from './nlStarterPack'; // your own pack; absent means English
 
 const settings: StarterDynamicFormSettings = {
   showRequiredOrOptional: 'optional',
   showValidState: true,
+  activePack: nlStarterPack,
+  locale: 'nl-NL', // only needed to decouple number/date formatting from the pack
+  messages: { ...starterMessages(nlStarterPack.messages) }, // core setting; opt-in translated validation text
 };
 </script>
 
@@ -25,19 +30,25 @@ const settings: StarterDynamicFormSettings = {
 
 Type: `'optional' | 'required'`
 
-Tags field labels: `'optional'` tags every non-required field, `'required'` tags every required one.
-
-### `optionalText`
-
-Type: `string` | Default: `"Optional"`
-
-The tag text next to a non-required field label when `showRequiredOrOptional` is `'optional'`.
+Tags field labels: `'optional'` tags every non-required field, `'required'` tags every required one. The `'optional'` tag text comes from the active language pack's `optionalText` key (default: "Optional").
 
 ### `showValidState`
 
 Type: `boolean`
 
 Marks a touched, valid input with a success border. Covers `text` (and the other text-mode types), `select`, `password`, and `textarea`. The inputs also carry a `data-field-state` attribute (`pristine`, `invalid`, or `valid`) you can target in CSS or tests.
+
+### `activePack`
+
+Type: `StarterLanguagePack | ((key: string) => string | undefined)`
+
+The language pack supplying every chrome string the template renders (wizard buttons, array/choice text, password aria labels, select/file texts, the optional tag). A static pack object, or a lookup function returning `undefined` for a key it does not translate (e.g. a `vue-i18n` `t()`). Absent means English, the package's own built-in defaults. See [Translating the chrome](/guide/starter-template#translating-the-chrome-language-packs).
+
+### `locale`
+
+Type: `string`
+
+BCP 47 tag (e.g. `'en-US'`, `'nl-NL'`) driving locale-aware number and date display. Defaults to the active pack's own `locale` (or `'en-US'` with no pack active); set this to decouple number/date formatting from the chrome-string pack. A lookup-function `activePack` carries no `locale` of its own, so set this setting next to a function pack. The exported `resolvePackLocale(settings)` applies this exact policy for your own code, for example when passing a locale to `formatLocaleDate` outside the template.
 
 ## Theming with CSS variables
 

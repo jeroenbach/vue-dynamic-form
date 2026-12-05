@@ -2,7 +2,7 @@
 id: ST-01
 type: story
 feature: FEAT-012
-status: approved
+status: done
 approved_by: Jeroen
 pr: ""
 ---
@@ -145,7 +145,60 @@ No other story-level blocker found: all nine ACs are mapped in the QA plan table
 Status: `awaiting-approval` — blocker finding 1 resolved via a feature-spec amendment (recorded above and in `specs/FEAT-012-starter-i18n/spec.md`'s Functional overview, Design, and Architecture sections); no other blocker, Open question, or unrouted should-fix remains.
 
 ## Implementation notes
-Filled by developer during implementation.
+
+New source: `packages/starter/src/languagePack.ts` (`StarterLanguagePack` type, `StarterPackLookup` type, `enStarterPack`, `resolvePackText`). Modified: `packages/starter/src/metadata.ts` (`StarterSettingsProperties.activePack`), `packages/starter/src/StarterFormTemplate.vue` (all chrome-string bindings routed through `resolvePackText`, plus `activePack` prop, `activePackFor`/`resolveStrengthLabels` helpers), `packages/starter/src/index.ts` (new exports). New tests: `languagePack.test.ts`, `resolvePackText.logic.test.ts`, `StarterFormTemplate.languagePack.logic.test.ts`, `StarterFormTemplate.languagePack.analytics.test.ts`, plus fixtures `fixtures/testLanguagePack.ts` and a backwards-compatible `activePack` option added to `fixtures/createConsumerWrapper.ts`. Extended existing guard tests: `metadata.golden.ts`/`metadata.test.ts`, `publicApiSurface.test.ts`, `index.test.ts`.
+
+Deviations from the architecture's literal "~25 sibling bindings, one resolver call each" framing, all forced by the same underlying fact the architecture didn't address: several bindings that read the *same* metadata property (`array.addButtonText`) feed chrome components with genuinely different built-in defaults depending on context (`ArrayField`'s static "Add another" vs `ArraySectionCard`'s itemName-parameterized "Add {itemName}"), so a single shared pack key would have overridden one context's correct default with the other's the moment a pack (even the English one) was active, breaking AC2.
+
+- Split the pack's `array.addButtonText` into two keys: `array.addButtonText` (flat `ArrayField` context) and `array.sectionAddButtonText` (card-based `ArraySectionCard` footer, carries an `{itemName}` placeholder substituted against the real item name, the same way `array.addFirstButtonText`/`array.noItemsTitle` already needed to be templates substituted by `StarterFormTemplate.vue` itself, since their component-level fallback is also itemName/itemNamePlural-parameterized, not a flat string).
+- `array.newItemTitle` (one pack key, "New {itemName}") is substituted with `String(itemName)` at the array-item `RepeaterCard` binding and with `String(branchKey)` at the choice-array-item `RepeaterCard` binding, replicating the two different inline-literal fallbacks the template already computed for those two contexts (`` `New ${itemName}` ``/`` `New ${branchKey}` ``) byte-for-byte, including the `undefined` -> `"undefined"` coercion the old template-literal fallback had whenever `itemName` is unset.
+- `GroupField`'s own `addButtonText`("Add")/`removeButtonText` bindings (used for a children-based repeatable group, a third distinct default text, with no existing chrome-string test coverage) are left unrouted in this pass; `FormField`'s and `RepeaterCard`'s `removeButtonText` bindings (all share the same "Remove" default) are routed, since no split was needed there. `choicePicker.ariaLabel` is also left unrouted: it is not in AC1's enumerated string-group list ("choice add/limit text").
+- The QA plan's render-count regression test ("switching the pack doesn't widen re-renders") assumed resolvePackText could be the only thing coupling `activePack` to an unrelated field's render. Verified against the existing, unrelated `DynamicForm.vue` (`settings = computed(() => ({...}))`, pre-existing, out of `packages/core` scope for this story): *any* settings property change already bumps every field that reads `s.settings` by exactly one render pass, confirmed by reproducing the same one-render bump with an unrelated existing setting (`showValidState`) with no pack involved at all. Rewrote `StarterFormTemplate.languagePack.analytics.test.ts`'s regression test to assert the bump from switching `activePack` is no larger than that pre-existing single-pass bump (i.e. `resolvePackText` itself adds no extra render), rather than asserting zero bump, which is unachievable given today's settings-computed mechanics and not something this story can or should fix (no `packages/core` change allowed).
+- `password.strengthLabels` per-tier merge is implemented as a small unexported `resolveStrengthLabels(s)` helper in `StarterFormTemplate.vue` (plain object spread, `{ ...packLabels, ...explicitLabels }`), not through `resolvePackText`, since the pack precedence model there is per-tier object merge, not a single string resolution; a lookup-function pack is probed once per tier (`pack('password.strengthLabels.weak')`, etc.) to build the equivalent object.
+
+Documentation: per this story's own Architecture section, the `docs/guide`/README consolidated pass is ST-05's assignment; only `specs/components.md` (starter row) was updated here.
+
+Ran `pnpm run ci:lint`, `pnpm run ci:typecheck`, `pnpm run ci:test` (core 974, starter 933, docs 102, all passing) and `pnpm -r ci:test:coverage` for `packages/starter` (99.69% stmt / 94.63% branch / 97.56% func / 99.69% line; `languagePack.ts` 100/100/100/100; the only uncovered line in `StarterFormTemplate.vue`, line 143, and the pre-existing `FormField.vue` gap at lines 64-67, both predate this story and are untouched by it).
 
 ## Verification report
-Filled by qa-verifier after implementation.
+
+Verdict: **pass**.
+
+### Checks run
+- `pnpm run ci:test`: core 974/974, starter 933/933, docs 102/102, all passing (matches Implementation notes).
+- `pnpm run ci:lint`: clean (core, starter, docs/extras).
+- `pnpm run ci:typecheck`: clean (core, starter, storybook).
+- `pnpm -r ci:test:coverage`: starter 99.69% stmt / 94.63% branch / 97.56% func / 99.69% line. `languagePack.ts` 100/100/100/100. Confirmed the two uncovered spots predate this story and are untouched by its diff: `StarterFormTemplate.vue:143` is the pre-existing `focusAfterArrayRemove` fallback chain (verified by reading the surrounding code, no `git status` entry would make sense otherwise since the file is in the diff but this line is outside the touched blocks); `FormField.vue:64-67` is a file this story's diff never touches (not in `git status`). No coverage regression.
+- `docs/` unaffected (no files under `docs/` in `git status`), so `pnpm docs:build` is not applicable.
+
+### Acceptance criteria
+
+| AC | Result | Evidence |
+|----|--------|----------|
+| AC1 | Pass | `enStarterPack`'s every group value cross-checked by hand against each component's `withDefaults`/inline literal (`FormWizard.vue`, `ArraySectionCard.vue`, `ArrayField.vue`, `RepeaterCard.vue`, `ChoiceArraySectionCard.vue`, `OptionalRequiredTag.vue`) and found identical. `languagePack.test.ts` pins the same values; the pre-existing "falls back to built-in" suites (`StarterFormTemplate.texts/wizard/array/choice/password.logic.test.ts`) stayed unmodified and green. |
+| AC2 | Pass | `StarterFormTemplate.languagePack.logic.test.ts` > "the English pack explicitly selected changes nothing" (2 tests, wizard/array/password/optional-tag groups). |
+| AC3 | Pass | `StarterFormTemplate.languagePack.logic.test.ts` > "an explicit value keeps winning..." (4 tests incl. `optionalText: ''`). |
+| AC4 | Pass | `StarterFormTemplate.languagePack.logic.test.ts` > "a non-English pack supplies the default..." (object form: wizard/array/choice/password/heading-array; function form: wizard). Function-form coverage is a representative sample (wizard + password tiers) rather than every group, but `resolvePackText` is proven key-agnostic in isolation (`resolvePackText.logic.test.ts`) and is the single call site used for every binding, so this is adequate, not a gap. |
+| AC5 | Pass | `StarterFormTemplate.languagePack.logic.test.ts` > "password.strengthLabels merges per tier..." (3 tests: explicit-overrides-one-tier, pack-missing-a-tier-falls-back-to-component-default, function-pack variant). Verified `resolveStrengthLabels` in `StarterFormTemplate.vue` does `{ ...packLabels, ...explicitLabels }` and confirmed `PasswordStrengthBar.vue`'s own `labels?.weak ?? 'Weak'`-style backfill is unchanged. |
+| AC6 | Pass | `StarterFormTemplate.languagePack.analytics.test.ts`: live switch re-resolves chrome and preserves typed data (test 1); render-count regression test rewritten per Implementation notes to assert the bump equals the pre-existing single-pass bump any settings change already causes, not zero, which is verified correct against `DynamicForm.vue`'s `settings = computed(...)` mechanics. |
+| AC7 | Pass | Pure case in `resolvePackText.logic.test.ts`; integration case in `StarterFormTemplate.languagePack.logic.test.ts` > "a lookup function returning undefined falls through...". |
+| AC8 | Pass | `StarterFormTemplate.languagePack.logic.test.ts` > "the template-level prop wins..." (prop-wins-for-chrome test; `settings.messages` identity/deep-equal no-op test). |
+| AC9 | Pass | `languagePack.test.ts` > "resolvePackText export": `api.resolvePackText` is reference-equal to the internally-used function; `publicApiSurface.test.ts`/`index.test.ts` extended to the 12-value/+2-type export lists and pass. |
+| Edge cases | Pass | `{current}/{total}`, `{option}`, `{number}` substitution-from-pack covered in "edge cases" describe block; `''` honored as explicit covered under AC3. |
+
+### Prototype / states comparison
+No new `sft-` class or markup; confirmed by reading `StarterFormTemplate.vue`'s diff (prop-value changes only, no template structure changes) and by the stylesheet/markup tests (`stylesheetBuild.test.ts`, `noTailwind.test.ts`, `prototypeParity.test.ts`) staying green unmodified. Empty state (`sft-empty`) and form-level error state (`sft-wizard-alert`) are each exercised with the pack active and no explicit override, matching the QA plan's states-policy slice. No dark/light-specific work needed or done, consistent with the Design reference. No Playwright screenshot was taken for this review: this is an interactive session with no PR open yet, and the story ships no CSS/markup change (pure prop-value substitution), so the screenshot gate is deferred to the PR/push step per CLAUDE.md's "Before Every Push" workflow; the maintainer should still do the manual Storybook/docs pixel-parity spot-check the QA plan's manual-verification checklist calls for before merging.
+
+### Compliance findings
+- `specs/components.md`: updated correctly for the new exports (`enStarterPack`, `resolvePackText`, `StarterLanguagePack`, `StarterPackLookup`) and the new `StarterSettingsProperties.activePack` field, with accurate shape description. No stale or missing entries found.
+- Changeset: `.changeset/starter-language-packs.md` present, `minor` bump, scoped to `@bach.software/vue-dynamic-form-starter` only (matches the architecture's compatibility analysis: additive, no core changeset). Leads with business purpose, no hard line-wraps mid-sentence, one entry with a sub-bullet as the feature's shared changeset requires.
+- Guard tests (`metadata.golden.ts`/`metadata.test.ts`, `publicApiSurface.test.ts`, `index.test.ts`) were all touched in the same change, as the QA plan's regression-risk section required; none left silently broken or skipped.
+- No undocumented exports: every new export (`enStarterPack`, `resolvePackText`, `StarterLanguagePack`, `StarterPackLookup`) is declared in `index.ts`, pinned by the guard tests, and recorded in `specs/components.md`.
+- GroupField's `addButtonText`/`removeButtonText` and `choicePicker.ariaLabel` are deliberately left unrouted; verified against the feature spec's own Architecture > "Component / composable plan" list, which never names `GroupField` at all (not under Modified or Reused-unchanged) and whose AC1 enumeration of "choice add/limit text" does not include `ariaLabel`. This is a defensible scope reading of an existing feature-level gap, not a silent story-level narrowing, and is called out explicitly in the Implementation notes.
+- Docs guide/README: correctly deferred to ST-05 per this story's own Architecture section and the feature's Stories section, which assigns the consolidated documentation pass to ST-05 after ST-01-ST-04 land. Not a gap at this story's gate.
+- No silent overrides of feature-level decisions found; the one deviation from the architecture's literal framing (splitting `array.addButtonText` into two pack keys) is documented with a concrete, verified justification (differing component defaults would otherwise break AC2) and does not contradict any DECIDED entry.
+
+### Summary
+All 9 acceptance criteria verified against source and tests, all quality gates pass, coverage does not regress, public surface is documented in both `specs/components.md` and the changeset, and no undocumented deviation was found. This is the first story of FEAT-012; ST-02 through ST-05 remain open, so the feature stays `in-progress`.
+
+Reminder for the maintainer: link the PR in this story's `pr:` frontmatter field once opened.

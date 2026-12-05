@@ -4,6 +4,7 @@ import type { Step } from '@/Stepper.vue';
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import AppButton from '@/AppButton.vue';
 import { focusFirstInvalid, focusWithTemporaryTabindex } from '@/focus';
+import { interpolatePackText } from '@/languagePack';
 import StarterIcon from '@/StarterIcon.vue';
 import Stepper from '@/Stepper.vue';
 
@@ -44,9 +45,10 @@ const {
 const currentStep = computed(() => steps?.[currentStepIndex]);
 const hasStepErrors = computed(() => steps?.some(step => step.hasError) ?? false);
 const helperText = computed(() => {
-  const progress = stepText
-    .replace('{current}', String(currentStepIndex + 1))
-    .replace('{total}', String(steps?.length ?? 0));
+  const progress = interpolatePackText(stepText, {
+    current: String(currentStepIndex + 1),
+    total: String(steps?.length ?? 0),
+  });
   return [progress, currentStep.value?.description || currentStep.value?.title].join(' · ');
 });
 

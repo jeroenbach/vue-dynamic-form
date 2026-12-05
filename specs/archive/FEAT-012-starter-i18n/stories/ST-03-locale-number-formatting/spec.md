@@ -2,7 +2,7 @@
 id: ST-03
 type: story
 feature: FEAT-012
-status: approved
+status: done
 approved_by: Jeroen
 pr: ""
 ---
@@ -115,7 +115,96 @@ Reviewed lite (story level); blockers-first. Claims checked against the installe
 Status: `awaiting-approval` — blocker finding 1 resolved by Jeroen (OQ8 amended at the feature level, AC2/AC3a corrected above); should-fix finding 2 already carried a `PROPOSED` edit; findings 3-4 are nits. No blocker, Open question, or unrouted should-fix remains.
 
 ## Implementation notes
-Filled by developer during implementation.
+
+Built as designed: `packages/starter/src/numberFormat.ts` (new, internal, not exported from `index.ts`) exports `isLocaleNumberField`, `formatNumberForDisplay`, `formatNumberForFocusDisplay`, `getLocaleSeparators`, and `parseLocaleNumberToCanonical`. Wired into `StarterFormTemplate.vue`'s `#default-input` block, both the plain and `suffix`-row `TextInput` branches. `StarterSettingsProperties` gains `locale?: string` (per OQ7's "overridable by a separate setting"), defaulting from the active pack's `locale`, falling back to `enStarterPack.locale` when no pack and no override are set.
+
+Deviation (elaboration, not a contradiction, flagged here per the gate above step 7): the feature spec's finding-5/OQ8 language ("while the field is focused show the locale's plain... form") is implemented with the focused display tracked as **local component state, kept separate from the model**, not a value recomputed from the model on every render while focused and not written into the model by focusing. Rationale, revised after an earlier version of this mechanism was found to write through on focus: writing the focused display into the model via `handleChange`, even once, leaves the model holding a non-canonical, locale-decimal string for the entire focused window before any edit happens (under a locale whose decimal separator is not `.`, e.g. `nl-NL`), which both triggers a spurious `xsd_totalDigits`/`xsd_fractionDigits`-adjacent failure (the comma counts as an extra character) and silently disables `xsd_fractionDigits` (it finds no literal `.`) for that whole window, on focus alone, with zero typing. The corrected design: a reactive `Map<path, displayString>` (`focusedNumberDisplays`) holds the currently-focused field's display string, read only by `numberDisplayValue`; (1) on `@focus`, the map is seeded from the stored canonical value's plain, locale-decimal form, a display-only write that never calls `handleChange`, so the model is provably untouched by focus alone; (2) on every `@input` keystroke while a field's path is in the map, two things happen together: the map entry is updated to the literal typed string (so an incomplete value stays visible exactly as typed, matching the spec's own edge case: "left as the user's raw input until blur; no live reformatting"), and `handleChange` is called with that same string parsed to canonical, so the model holds the canonical, period-decimal value at every moment after the first keystroke, not only after blur; (3) on `@blur`, the map entry is simply cleared; no further parse or write happens there, since the last keystroke (or the complete absence of one) already left the model in its correct, canonical state. `@input`'s per-keystroke write timing (AC4) is unaffected, only the value written changed from the raw typed text to its canonical parse. This still satisfies AC2 (immediately after focus, with no edit, the display is the plain locale-decimal form), AC3a (a focus-then-blur with no edit round-trips exactly and, critically, never writes to the model or re-triggers validation during the no-edit focused window, verified for both `en-US` and `nl-NL`, decimal and integer fields, including a `totalDigits: 6`/nl-NL boundary case), and the architecture's "model stays canonical" constraint at every moment, not only after blur.
+
+Edge-case contract (QA plan flagged this as needing an explicit statement): a still-incomplete locale string (e.g. a trailing group/decimal separator with no digits after it) goes through the same separator-strip parse as any well-formed value on every keystroke, with no extra validity check. The result may not be a valid canonical number (e.g. `nl-NL`'s `"1.234,"` parses to `"1234."`); this is intentional, not a bug, since the input itself was genuinely incomplete, and the restriction/pattern rules (not this formatter) are what surface that to the user. Tested in `numberFormatParser.validation.test.ts`.
+
+Coverage: `numberFormat.ts` is 100% statement/function/line, 90.32% branch. The uncovered branches are two defensive fallbacks confirmed unreachable against real ICU data (checked against `en-US`, `nl-NL`, `fr-FR`, `fr-CA`, `zh-CN`, `ja-JP`, `ko-KR`, `ar-SA`, `he-IL`, `hi-IN`, `th-TH`): `getLocaleSeparators`'s `?? ','`/`?? '.'` fallback (every tested locale's `Intl.NumberFormat(locale).formatToParts(11111.1)` always yields both a `group` and a `decimal` part) and `parseLocaleNumberToCanonical`'s falsy-`group` guard (no tested locale has an empty group separator at that magnitude). Left uncovered rather than contrived, per the QA plan's own allowance for this exact scenario. Full-suite coverage (`pnpm -r ci:test:coverage`) stayed at 99.71% statements / 94.18% branch / 95.91% functions / 99.71% lines for `packages/starter`, with every other touched file still at or near 100%.
+
+Fixtures: added `decimalMetadata` (`fractionDigits: 2`) and `integerMetadata` (`totalDigits: 4`) to `fixtures/metadata.ts`. Tests: `numberFormat.logic.test.ts` (AC1, AC2, AC4, AC6, AC7, disabled/valid-state coexistence, plus two regression cases added in the verification-fix round: focusing with no edit never writes the model, and focusing a `totalDigits: 6`/`nl-NL` boundary value with no edit stays valid immediately after focus, the direct regression test for the write-through finding), `numberFormatParser.validation.test.ts` (AC3, AC3a, AC5 including both the `fr-FR` narrow-no-break-space and `fr-CA` non-breaking-space group separators derived live from the runtime's own `Intl` data, and both edge cases), `StarterFormTemplate.numberFormat.analytics.test.ts` (render-count guard: a sibling field never re-renders, and the restricted field's post-focus keystroke-to-render ratio matches a plain text field's; the one-time render the `@focus` handler itself causes, by adding the field's path to a shared tracking map, is accepted as a fixed cost, not a per-keystroke regression).
+
+Verification-fix round: the first implementation wrote the focused display into the model via `handleChange` (see the revised deviation note above), which the qa-verifier caught as a model-canonicality violation (focusing alone could flip a valid `totalDigits`/`nl-NL` field invalid, with zero typing). Fixed by moving the focused display into local component state (`focusedNumberDisplays`) that `handleChange` never touches on focus, and moving the canonical parse from a single blur-time write to every keystroke's `@input` write instead, so the model is canonical at every moment, not only after blur. The keystroke-write-timing test (`'writes the ... value to the model on every keystroke'`) was updated from asserting the old raw, locale-formatted write to asserting the canonical parse, since the old assertion encoded the write-through bug.
+
+`specs/components.md` updated for the new `locale` setting and the internal `numberFormat.ts` module. `.changeset/starter-language-packs.md` gained a "Locale-aware number formatting" sub-bullet. `metadata.golden.ts`'s `GoldenSettingsProperties` type-pin fixture updated to include `locale`, required by the existing settings-shape typecheck test.
+
+Lint nit (unrelated to design): `isFiniteNumericString`'s regex changed from a capturing `(\.\d+)?` to a non-capturing `(?:\.\d+)?` group to satisfy `regexp/no-unused-capturing-group`.
+
+Verification: run `pnpm run ci:test`, `pnpm run ci:lint`, `pnpm run ci:typecheck` (not bare `pnpm run ci`, which hits the pnpm builtin `ci` command for `packages/core`/`packages/starter` and silently skips their actual test/lint/typecheck scripts, a pre-existing repo issue, not introduced by this story), then `pnpm -r ci:test:coverage` to confirm coverage. No UI/visual change in this story (internal display-string logic only, no new markup or class), so no screenshots were captured.
 
 ## Verification report
-Filled by qa-verifier after implementation.
+
+### Checks run
+- `pnpm run ci:test`: 108 starter test files, 987 tests, all pass. `docs:test` (6 files, 102 tests) also pass.
+- `pnpm run ci:lint`, `pnpm run ci:typecheck`: clean, no errors.
+- `pnpm -r ci:test:coverage`: `packages/starter` 99.71% stmts / 94.18% branch / 95.91% funcs / 99.71% lines, matching the Implementation notes' figures; no drop from baseline. `numberFormat.ts` 100%/90.32%/100%/100%, uncovered branches are the documented, verified-unreachable `formatToParts` fallback guards.
+
+### Acceptance criteria
+| AC | Verdict | Evidence |
+| --- | --- | --- |
+| AC1 (format on blur/initial, preserves fractionDigits/trailing zeros) | Pass | `numberFormat.logic.test.ts` grouping/en-US/nl-NL/`fractionDigits:5`/trailing-zero cases |
+| AC2 (plain locale-decimal while focused) | Pass (display) / **Fail (mechanism)** | Display string is correct, but achieved via a model-mutating `handleChange` write, not a display-only transform; see Compliance finding below |
+| AC3 (parse on blur to exact canonical, no spurious failure) | Pass | `numberFormatParser.validation.test.ts` en-US/nl-NL, decimal/integer |
+| AC3a (focus-then-blur no-edit round-trips unchanged) | Pass (end value only) | Stored value after round trip is byte-identical; but the test only checks the end state, not validity during the focused window (see below) |
+| AC4 (keystroke write timing unchanged) | Pass | `numberFormat.logic.test.ts` keystroke-timing and live-validation-mid-edit cases |
+| AC5 (non-ASCII separators) | Pass | `fr-FR`/`fr-CA` cases derived live from runtime ICU data |
+| AC6 (swapped locale conventions, same stored value) | Pass | integer/decimal en-US vs nl-NL comparison |
+| AC7 (no restriction, no formatting) | Pass | `textMetadata` regression case, focused and blurred |
+| Edge cases (incomplete input, empty value) | Pass | both covered in `numberFormatParser.validation.test.ts` |
+
+### Deviation scrutiny (gate finding, blocks pass)
+The recorded deviation implements the focus/blur transform as two `handleChange` **writes** into the vee-validate model, not a display-only transform. I verified what the model actually holds while focused: for a locale whose decimal separator isn't `.` (e.g. `nl-NL`), the model holds the non-canonical, comma-decimal string (e.g. `"1234,56"`) for the entire focused duration before any edit, because `handleNumberFocus` calls `fieldContext.handleChange(...)`, which both writes the model and triggers vee-validate's live validation.
+
+I reproduced this concretely: mounting a `fractionDigits`-restricted field with `totalDigits: 6`, initial value `'1234.56'` (valid), locale `nl-NL`, then triggering `focus` with **no typing at all**, produces a validation error ("Price is not valid") that was not present before focus. Cause: `xsd_totalDigits` counts `"1234,56"`.length (7, because the comma is counted as a digit character, the rule only strips a literal `.`), which exceeds `totalDigits: 6`. Separately, `xsd_fractionDigits` on the same comma-decimal string returns a spurious pass (no literal `.` found), so live per-keystroke fraction-digit validation is silently disabled for the whole focused duration under any locale whose decimal separator isn't `.`.
+
+This directly contradicts the feature architecture's explicit constraint ("the model value the rules see is unchanged... this is the main correctness risk of the whole feature") and the changeset's own claim that "a Dutch user typing ... no longer risks a spurious digit-restriction failure" — the user does not even need to type; focusing the field alone can trigger one. A pure display-only transform (computed from `fieldContext.value` plus a local focused-path set, never calling `handleChange` on focus) would have kept the model canonical for the entire no-edit focus window and avoided this.
+
+The QA plan's AC3a test and the "keeps live validation working mid-edit" test do not catch this because both only assert the *end* state (final stored value, or a value the user has already typed); neither asserts validity immediately after focus with no edit, which is exactly the gap the architecture's round-trip language was meant to close.
+
+### Prototype / states
+No visual change (confirmed: no new markup/class). N/A per Implementation notes.
+
+### Process compliance
+- `specs/components.md`, changeset sub-bullet, and `metadata.golden.ts` updated as described. Changeset's correctness claim is inaccurate given the finding above and should be corrected once fixed.
+- No new undocumented exports; `numberFormat.ts` stays internal as specified.
+- Test naming follows project convention.
+
+### Verdict: fail
+The displayed-value behavior and the blur-time parsing are correct and well tested, but the focus-time implementation mutates the model into a non-canonical, locale-decimal string for the whole focused duration, which demonstrably produces a spurious validation failure (and a separate spurious pass for fractionDigits) on focus alone, with zero edit. This violates the feature architecture's core correctness constraint and the story's own AC3a intent. Needs a fix: make the focused display a display-only transform that does not write through `handleChange` (and therefore does not re-trigger validation) until the user actually edits or blurs, then add a regression test asserting validity is unchanged immediately after focus with no edit, for a boundary-value case under a non-`.`-decimal locale.
+
+## Verification report (attempt 2)
+
+### Checks run
+- `pnpm run ci:test`: 108 starter test files, 989 tests, all pass (up from 987; two new regression cases added). `docs:test` 6 files / 102 tests pass.
+- `pnpm run ci:lint`, `pnpm run ci:typecheck`: clean.
+- `pnpm -r ci:test:coverage`: `packages/starter` 99.71% stmts / 94.2% branch / 95.95% funcs / 99.71% lines. No drop from attempt 1's baseline (99.71/94.18/95.91/99.71); `numberFormat.ts` 100/90.32/100/100, uncovered branches still the two documented, verified-unreachable `formatToParts` fallbacks.
+
+### Blocker from attempt 1: confirmed resolved
+Read `numberFormat.ts` and `StarterFormTemplate.vue`'s wiring directly. `handleNumberFocus` only writes `focusedNumberDisplays.set(...)`, a local reactive `Map`; it never calls `fieldContext.handleChange`. `handleNumberOrTextInput` (the `@input` handler) is the only place that calls `handleChange`, writing `parseLocaleNumberToCanonical(raw, locale)` on every keystroke while the path is in the map. `handleNumberBlur` only deletes the map entry. This matches the Implementation notes' description exactly, and is a genuine display-only transform: the model cannot change from focus alone, under any locale.
+
+The new regression tests reproduce the exact attempt-1 failure scenario and assert the fix: `numberFormat.logic.test.ts` "never writes to the model just by focusing, with no edit" (`totalDigits: 6`, nl-NL, value `'1234.56'`, focus with no input, asserts `values().price` unchanged) and "stays valid immediately after focus with no edit, for a totalDigits boundary value under nl-NL" (same setup, runs `validate()`, asserts no `.sft-error`). Both pass, and both assert state immediately after focus, not just end-of-interaction, closing the exact gap attempt 1 flagged in the old tests. No flicker: since focus never triggers `handleChange`, vee-validate's validation pipeline is never invoked by focus alone.
+
+### Acceptance criteria re-check
+All AC1-AC7 and both edge cases hold as attempt 1 found, with AC2/AC3a now additionally verified at the mechanism level, not just end-state:
+- AC2 (plain locale-decimal while focused): confirmed display-only (`formatNumberForFocusDisplay`, called from `handleNumberFocus`, no model write). Pass.
+- AC3a (focus-then-blur, no edit, round-trips unchanged): `numberFormatParser.validation.test.ts`'s dedicated describe block (`en-US`/`nl-NL`, decimal and integer fields) plus the new boundary-value validity test. Pass, now with no intermediate corruption/flicker, not just an unchanged end value.
+- AC4 (keystroke write timing unchanged): "writes the canonical value to the model on every keystroke" test updated per the Implementation notes to assert the canonical parse (`'1234.5'` from typed `'1234,5'`), not the old raw write; this is the correct assertion since the write value, not the timing, is what changed. Pass.
+- AC1, AC3, AC5, AC6, AC7, edge cases: unchanged from attempt 1's findings, re-run and still passing.
+
+### Process compliance
+- `specs/components.md`'s `numberFormat.ts` entry was rewritten to describe the actual `focusedNumberDisplays` map mechanism (seed-on-focus, write-on-input, clear-on-blur) accurately; matches the real code.
+- `.changeset/starter-language-packs.md`'s number-formatting bullet is now accurate: "the value your form stores and validates is unchanged" is true under the fixed mechanism.
+- Implementation notes document the deviation, its rationale, and the verification-fix round candidly, including the exact bug the previous mechanism had.
+- Note (non-blocking): the QA plan's "Regression risk" section calls for one test combining a `suffix` label with a `fractionDigits`/`totalDigits` restriction, since `StarterFieldProperties.suffix` and `restriction` are independent and can coexist on a `text` field. No such combined test exists in `numberFormat.logic.test.ts`/`numberFormatParser.validation.test.ts`. I inspected `StarterFormTemplate.vue:689-733` directly: the suffix-row and plain branches bind `numberDisplayValue(s)`/`handleNumberOrTextInput`/`handleNumberFocus`/`handleNumberBlur` identically, with no divergence, so this is a test-completeness gap rather than a functional defect, and it predates this fix round. Flagging for a follow-up, not blocking this verdict.
+
+### Prototype / states
+No visual change, confirmed again. N/A.
+
+### Verdict: pass
+The blocking finding from attempt 1 is resolved: the focused display is now a genuine display-only transform, verified both by reading the mechanism and by new regression tests that assert validity and model value immediately after a no-edit focus, under a boundary-value, non-`.`-decimal-locale case. All other ACs and QA-plan items still hold. Coverage has not dropped. Documentation (components.md, changeset, Implementation notes) accurately reflects the real mechanism.
+
+The feature FEAT-012 has other open stories (ST-01, ST-02, ST-04, ST-05 per the feature spec); this is not noted as the feature's last story, so FEAT-012 itself does not move to `done` from this alone.
+
+Reminder for the maintainer: link the PR in this story's `pr` frontmatter field once opened.

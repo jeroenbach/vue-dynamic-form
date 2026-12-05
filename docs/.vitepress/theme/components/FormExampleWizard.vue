@@ -2,7 +2,7 @@
 import type { ReviewGroupProps } from '@bach.software/vue-dynamic-form-starter';
 import type { Metadata } from './AdvancedForm.vue';
 import { removeNullValues, useDynamicForm } from '@bach.software/vue-dynamic-form';
-import { focusFirstInvalid, SubmissionSuccess } from '@bach.software/vue-dynamic-form-starter';
+import { enStarterPack, focusFirstInvalid, SubmissionSuccess } from '@bach.software/vue-dynamic-form-starter';
 import { computed, ref } from 'vue';
 import AdvancedForm from './AdvancedForm.vue';
 
@@ -85,7 +85,6 @@ const metadata: Metadata[] = [
     wizard: { allowForwardJump: true },
     fieldOptions: { label: formName },
     description: 'Reserve your spot',
-    wizardTexts: { submitButtonText: 'Complete registration' },
     children: [
       {
         name: 'attendee',
@@ -170,6 +169,16 @@ const metadata: Metadata[] = [
 ];
 // #endregion metadata
 
+// #region submit-label
+// A one-off submit label for this form: spread the English pack and change the one string.
+const settings = {
+  activePack: {
+    ...enStarterPack,
+    wizardTexts: { ...enStarterPack.wizardTexts, submitButtonText: 'Complete registration' },
+  },
+};
+// #endregion submit-label
+
 // #region submit
 function reset() {
   resetForm();
@@ -192,7 +201,7 @@ function onSubmit(event?: Event) {
 
 <template>
   <div ref="formRoot" class="form-demo flex flex-col gap-6 max-w-3xl mx-auto">
-    <AdvancedForm v-if="!submitted" :metadata @submit="onSubmit" />
+    <AdvancedForm v-if="!submitted" :metadata :settings @submit="onSubmit" />
     <SubmissionSuccess
       v-else
       :title="`You're registered, ${submitted?.attendee?.fullName}`"

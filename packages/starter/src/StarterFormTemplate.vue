@@ -5,6 +5,7 @@
 >
 import type { DynamicFormTemplate as _DynamicFormTemplate, MetadataConfiguration } from '@bach.software/vue-dynamic-form';
 import type { IconOverrideProps } from '@/iconOverride';
+import type { StarterLanguagePack, StarterPackLookup } from '@/languagePack';
 import { DynamicFormTemplate, isPathInSection } from '@bach.software/vue-dynamic-form';
 import { useFormErrors } from 'vee-validate';
 import { nextTick, provide, toValue, useSlots } from 'vue';
@@ -21,7 +22,9 @@ import FormWizard from '@/FormWizard.vue';
 import { gridColumnsClasses, gridItemClasses } from '@/gridClasses';
 import GroupField from '@/GroupField.vue';
 import { iconOverrideKey } from '@/iconOverride';
+import { resolvePackLocale, resolvePackText } from '@/languagePack';
 import { starterMetadata } from '@/metadata';
+import NumberInput from '@/NumberInput.vue';
 import PasswordInput from '@/PasswordInput.vue';
 import PasswordStrengthBar from '@/PasswordStrengthBar.vue';
 import RadioGroup from '@/RadioGroup.vue';
@@ -57,6 +60,44 @@ const slots = useSlots();
 
 // The fallback markup is written against the built-in catalogue; the generic only widens the slot scopes consumers see.
 const metadata = (metadataConfiguration ?? starterMetadata) as typeof starterMetadata;
+
+// #region text-mode-inputs
+// Settings as the number/date formatting path reads them; the full settings object carries more.
+interface LocaleSettings { activePack?: StarterLanguagePack | StarterPackLookup, locale?: string }
+
+function numberLocale(s: { settings: LocaleSettings }): string {
+  return resolvePackLocale(s.settings);
+}
+
+// Passes the raw string from the input event instead of letting vee-validate's handleChange
+// read the native input's own value: a native number input hands handleChange a JS number
+// (valueAsNumber), which would store a number in the model instead of a string.
+function handleTextInput(event: Event, s: { fieldContext: { handleChange: (value: unknown) => void } }): void {
+  s.fieldContext.handleChange((event.target as HTMLInputElement).value);
+}
+
+// Chrome attributes shared by every text-mode input rendering (plain or locale-number, with or
+// without a suffix row), so the four template branches below stay small.
+function textModeInputAttrs(s: {
+  fieldMetadata: { path: string, description?: string, placeholder?: string, autocomplete?: string, disabled?: boolean }
+  fieldContext: { errorMessage: { value: string | undefined }, meta: { valid: boolean, touched: boolean } }
+  settings: { showValidState?: boolean }
+  disabled?: boolean
+}) {
+  const hasError = !!s.fieldContext.errorMessage.value;
+  return {
+    'id': s.fieldMetadata.path,
+    'dataTestid': `${s.fieldMetadata.path}-input`,
+    'autocomplete': s.fieldMetadata.autocomplete,
+    'disabled': s.fieldMetadata.disabled || s.disabled,
+    'errorMessage': s.fieldContext.errorMessage.value,
+    'placeholder': s.fieldMetadata.placeholder,
+    'aria-describedby': ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, hasError),
+    'data-field-state': s.settings.showValidState ? inputFieldState(s.fieldContext.meta, hasError) : undefined,
+    'class': { 'is-valid': s.settings.showValidState && inputFieldState(s.fieldContext.meta, hasError) === 'valid' },
+  };
+}
+// #endregion text-mode-inputs
 
 // #region wizard-step-errors
 const formErrors = useFormErrors();
@@ -164,6 +205,29 @@ function handleRemoveItem(item: RemovableArrayItem): void {
 }
 // #endregion array-remove-focus
 
+// #region language-pack
+interface PackSettings { settings: { activePack?: StarterLanguagePack | StarterPackLookup } }
+
+// Shorthand for the template's chrome bindings: active pack, else the built-in default.
+function packText(s: PackSettings, key: string, fallback?: string, params?: Record<string, string | undefined>): string | undefined {
+  return resolvePackText(undefined, s.settings.activePack, key, fallback, params);
+}
+
+// password.strengthLabels is the one object-valued chrome string. A lookup-function pack is
+// asked per tier; a tier left undefined falls through to the strength bar's own default.
+function resolveStrengthLabels(s: PackSettings) {
+  const pack = s.settings.activePack;
+  return typeof pack === 'function'
+    ? {
+        weak: pack('password.strengthLabels.weak'),
+        fair: pack('password.strengthLabels.fair'),
+        good: pack('password.strengthLabels.good'),
+        strong: pack('password.strengthLabels.strong'),
+      }
+    : pack?.password?.strengthLabels;
+}
+// #endregion language-pack
+
 // #region password-strength-announce
 // PasswordStrengthBar has no way to see the real <input>'s blur itself, so the template
 // forwards it through this exposed announce() method. Keyed by field path rather than a single
@@ -213,6 +277,7 @@ const handledSlotNames = new Set([
   'heading-choice-array',
   'default-choice-array-item',
   'default-input',
+  'decimal-input',
   'select-input',
   'textarea-input',
   'radio-input',
@@ -246,16 +311,16 @@ function passthroughSlotNames() {
           :columns="s.fieldMetadata.columns"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :required="s.required"
           :showRequiredOrOptional="s.settings.showRequiredOrOptional"
-          :optionalText="s.settings.optionalText"
+          :optionalText="packText(s, 'optionalText')"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :canAddItems="s.canAddItems"
           :canRemoveItems="s.canRemoveItems"
-          :addButtonText="s.fieldMetadata.array?.addButtonText"
-          :removeButtonText="s.fieldMetadata.array?.removeButtonText"
+          :addButtonText="packText(s, 'array.groupAddButtonText')"
+          :removeButtonText="packText(s, 'array.removeButtonText')"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
           @add="s.addItem"
@@ -277,11 +342,11 @@ function passthroughSlotNames() {
           :groupLabel="s.fieldMetadata.type === 'radio' || s.fieldMetadata.type === 'file'"
           :dataTestid="s.fieldMetadata.path"
           :description="s.fieldMetadata.description"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :required="s.required"
           :showRequiredOrOptional="s.settings.showRequiredOrOptional"
-          :optionalText="s.settings.optionalText"
-          :removeButtonText="s.fieldMetadata.array?.removeButtonText"
+          :optionalText="packText(s, 'optionalText')"
+          :removeButtonText="packText(s, 'array.removeButtonText')"
           :dependentOnMessage="s.fieldMetadata.dependentOnMessage"
           :errorMessage="s.fieldContext.errorMessage.value"
         >
@@ -300,7 +365,7 @@ function passthroughSlotNames() {
           :columns="s.fieldMetadata.columns"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
@@ -321,7 +386,7 @@ function passthroughSlotNames() {
           :inputId="s.fieldMetadata.path"
           :dataTestid="s.fieldMetadata.path"
           :description="s.fieldMetadata.description"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :errorMessage="s.fieldContext.errorMessage.value"
         >
           <slot name="input" v-bind="s.slotProps ?? {}">
@@ -354,14 +419,14 @@ function passthroughSlotNames() {
           :columns="s.fieldMetadata.columns"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :canAddItems="s.canAddItems"
           :itemsLength="(s.fieldContext.value.value as unknown[] | undefined)?.length ?? 0"
           :itemsName="s.fieldMetadata.array?.itemName"
           :itemsNamePlural="s.fieldMetadata.array?.itemNamePlural"
-          :addButtonText="s.fieldMetadata.array?.addButtonText"
+          :addButtonText="packText(s, 'array.addButtonText')"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
           @add="s.addItem"
@@ -379,18 +444,18 @@ function passthroughSlotNames() {
           :columns="s.fieldMetadata.columns"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :noItemsMessage="s.fieldMetadata.array?.noItemsMessage"
-          :noItemsTitle="s.fieldMetadata.array?.noItemsTitle"
+          :noItemsTitle="packText(s, 'array.noItemsTitle', undefined, { itemNamePlural: s.fieldMetadata.array?.itemNamePlural ?? 'items' })"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
           :canAddItems="s.canAddItems"
           :itemsCount="(s.fieldContext.value.value as unknown[] | undefined)?.length ?? 0"
           :itemsName="s.fieldMetadata.array?.itemName"
           :itemsNamePlural="s.fieldMetadata.array?.itemNamePlural"
-          :addButtonText="s.fieldMetadata.array?.addButtonText"
-          :addFirstButtonText="s.fieldMetadata.array?.addFirstButtonText"
+          :addButtonText="packText(s, 'array.sectionAddButtonText', undefined, { itemName: s.fieldMetadata.array?.itemName ?? 'item' })"
+          :addFirstButtonText="packText(s, 'array.addFirstButtonText', undefined, { itemName: s.fieldMetadata.array?.itemName ?? 'item' })"
           @addItem="s.addItem"
         >
           <slot name="input" v-bind="s.slotProps ?? {}">
@@ -409,10 +474,10 @@ function passthroughSlotNames() {
           :colStart="s.fieldMetadata.colStart"
           :index="s.index"
           :title="s.fieldMetadata.array?.itemFieldForTitle && (s.fieldContext.value.value as any)?.[s.fieldMetadata.array?.itemFieldForTitle]"
-          :placeholderTitle="s.fieldMetadata.array?.newItemTitle ?? `New ${s.fieldMetadata.array?.itemName}`"
+          :placeholderTitle="packText(s, 'array.newItemTitle', 'New {itemName}', { itemName: s.fieldMetadata.array?.itemName ?? 'item' })"
           :canRemove="s.canRemoveItems"
-          :removeButtonText="s.fieldMetadata.array?.removeButtonText"
-          :removeAriaLabel="s.fieldMetadata.array?.removeAriaLabel"
+          :removeButtonText="packText(s, 'array.removeButtonText')"
+          :removeAriaLabel="packText(s, 'array.removeAriaLabel')"
           :dataTestid="s.fieldMetadata.path"
           @remove="handleRemoveItem(s)"
         >
@@ -430,11 +495,11 @@ function passthroughSlotNames() {
           :columns="s.fieldMetadata.columns"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :required="s.required"
           :showRequiredOrOptional="s.settings.showRequiredOrOptional"
-          :optionalText="s.settings.optionalText"
+          :optionalText="packText(s, 'optionalText')"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
@@ -453,7 +518,7 @@ function passthroughSlotNames() {
           :columns="s.fieldMetadata.columns"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
@@ -461,7 +526,7 @@ function passthroughSlotNames() {
           :activeChoiceOccurrences="s.activeChoiceOccurrences"
           :addChoiceOccurrence="s.addChoiceOccurrence"
           :removeChoiceOccurrence="s.removeChoiceOccurrence"
-          :ariaLabel="s.fieldMetadata.choicePicker?.ariaLabel"
+          :ariaLabel="packText(s, 'choicePicker.ariaLabel')"
           :disabled="s.fieldMetadata.disabled || s.disabled"
         >
           <slot name="input" :selectedOption v-bind="s.slotProps ?? {}">
@@ -477,7 +542,7 @@ function passthroughSlotNames() {
           :columns="s.fieldMetadata.columns"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
@@ -486,8 +551,8 @@ function passthroughSlotNames() {
           :canAddChoiceOccurrence="s.canAddChoiceOccurrence"
           :usedChoiceOccurrences="s.usedChoiceOccurrences"
           :maxOccurs="s.fieldMetadata.maxOccurs"
-          :addButtonText="s.fieldMetadata.choicePicker?.addButtonText"
-          :limitReachedText="s.fieldMetadata.choicePicker?.limitReachedText"
+          :addButtonText="packText(s, 'choicePicker.addButtonText')"
+          :limitReachedText="packText(s, 'choicePicker.limitReachedText')"
         >
           <slot name="input" v-bind="s.slotProps ?? {}">
             <slot v-bind="s.slotProps ?? {}" />
@@ -505,11 +570,11 @@ function passthroughSlotNames() {
           :colStart="s.fieldMetadata.colStart"
           :index="s.index"
           :displayNumber="s.globalIndex + 1"
-          :title="s.fieldContext.label"
-          :placeholderTitle="s.fieldMetadata.array?.newItemTitle ?? `New ${s.branchKey}`"
+          :title="toValue(s.fieldContext.label)"
+          :placeholderTitle="packText(s, 'array.newItemTitle', 'New {itemName}', { itemName: String(s.branchKey) })"
           :canRemove="s.canRemoveItems"
-          :removeButtonText="s.fieldMetadata.array?.removeButtonText"
-          :removeAriaLabel="s.fieldMetadata.array?.removeAriaLabel"
+          :removeButtonText="packText(s, 'array.removeButtonText')"
+          :removeAriaLabel="packText(s, 'array.removeAriaLabel')"
           :dataTestid="s.fieldMetadata.path"
           @remove="handleRemoveItem(s)"
         >
@@ -527,11 +592,11 @@ function passthroughSlotNames() {
           :inputId="s.fieldMetadata.path"
           :colSpan="s.fieldMetadata.colSpan"
           :colStart="s.fieldMetadata.colStart"
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :required="s.required"
           :showRequiredOrOptional="s.settings.showRequiredOrOptional"
-          :optionalText="s.settings.optionalText"
+          :optionalText="packText(s, 'optionalText')"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
@@ -552,42 +617,59 @@ function passthroughSlotNames() {
       <slot name="default-input" v-bind="s">
         <div v-if="s.fieldMetadata.suffix" class="sft-input-suffix-row">
           <TextInput
-            :id="s.fieldMetadata.path"
-            :dataTestid="`${s.fieldMetadata.path}-input`"
+            v-bind="textModeInputAttrs(s)"
             :value="s.fieldContext.value.value"
             :type="s.fieldMetadata.type"
-            :min="s.fieldMetadata.number?.min"
-            :max="s.fieldMetadata.number?.max"
+            :min="s.fieldMetadata.number?.min ?? s.fieldMetadata.date?.min"
+            :max="s.fieldMetadata.number?.max ?? s.fieldMetadata.date?.max"
             :step="s.fieldMetadata.number?.step"
-            :disabled="s.fieldMetadata.disabled || s.disabled"
-            :errorMessage="s.fieldContext.errorMessage.value"
-            :placeholder="s.fieldMetadata.placeholder"
-            :aria-describedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
-            :data-field-state="s.settings.showValidState ? inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) : undefined"
-            :class="{ 'is-valid': s.settings.showValidState && inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) === 'valid' }"
             class="sft-input-suffix-input"
-            @input="s.fieldContext.handleChange(($event.target as HTMLInputElement).value)"
-            @blur="s.fieldContext.handleBlur"
+            @input="handleTextInput($event, s)"
+            @blur="s.fieldContext.handleBlur($event)"
           />
           <span class="sft-input-suffix">{{ s.fieldMetadata.suffix }}</span>
         </div>
         <TextInput
           v-else
-          :id="s.fieldMetadata.path"
-          :dataTestid="`${s.fieldMetadata.path}-input`"
+          v-bind="textModeInputAttrs(s)"
           :value="s.fieldContext.value.value"
           :type="s.fieldMetadata.type"
-          :min="s.fieldMetadata.number?.min"
-          :max="s.fieldMetadata.number?.max"
+          :min="s.fieldMetadata.number?.min ?? s.fieldMetadata.date?.min"
+          :max="s.fieldMetadata.number?.max ?? s.fieldMetadata.date?.max"
           :step="s.fieldMetadata.number?.step"
-          :disabled="s.fieldMetadata.disabled || s.disabled"
-          :errorMessage="s.fieldContext.errorMessage.value"
-          :placeholder="s.fieldMetadata.placeholder"
-          :aria-describedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
-          :data-field-state="s.settings.showValidState ? inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) : undefined"
-          :class="{ 'is-valid': s.settings.showValidState && inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) === 'valid' }"
-          @input="s.fieldContext.handleChange(($event.target as HTMLInputElement).value)"
-          @blur="s.fieldContext.handleBlur"
+          @input="handleTextInput($event, s)"
+          @blur="s.fieldContext.handleBlur($event)"
+        />
+      </slot>
+    </template>
+
+    <!--
+      A decimal field owns the locale-aware number display through NumberInput: grouped and
+      locale-decimal while blurred, the user's own typed text while focused, with the model
+      holding the canonical period-decimal string at every moment.
+    -->
+    <template #decimal-input="s">
+      <slot name="decimal-input" v-bind="s">
+        <div v-if="s.fieldMetadata.suffix" class="sft-input-suffix-row">
+          <NumberInput
+            v-bind="textModeInputAttrs(s)"
+            :value="s.fieldContext.value.value"
+            :locale="numberLocale(s)"
+            :restriction="s.fieldMetadata.restriction"
+            class="sft-input-suffix-input"
+            @update:value="s.fieldContext.handleChange($event)"
+            @blur="s.fieldContext.handleBlur($event)"
+          />
+          <span class="sft-input-suffix">{{ s.fieldMetadata.suffix }}</span>
+        </div>
+        <NumberInput
+          v-else
+          v-bind="textModeInputAttrs(s)"
+          :value="s.fieldContext.value.value"
+          :locale="numberLocale(s)"
+          :restriction="s.fieldMetadata.restriction"
+          @update:value="s.fieldContext.handleChange($event)"
+          @blur="s.fieldContext.handleBlur($event)"
         />
       </slot>
     </template>
@@ -599,7 +681,8 @@ function passthroughSlotNames() {
           :dataTestid="`${s.fieldMetadata.path}-input`"
           :value="s.fieldContext.value.value"
           :options="s.fieldMetadata.options"
-          :placeholder="s.fieldMetadata.placeholder"
+          :autocomplete="s.fieldMetadata.autocomplete"
+          :placeholder="resolvePackText(s.fieldMetadata.placeholder, s.settings.activePack, 'select.placeholder')"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :aria-describedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
@@ -620,6 +703,7 @@ function passthroughSlotNames() {
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :placeholder="s.fieldMetadata.placeholder"
+          :autocomplete="s.fieldMetadata.autocomplete"
           :aria-describedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
           :data-field-state="s.settings.showValidState ? inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) : undefined"
           :class="{ 'is-valid': s.settings.showValidState && inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) === 'valid' }"
@@ -653,7 +737,10 @@ function passthroughSlotNames() {
           :dataTestid="`${s.fieldMetadata.path}-input`"
           :value="s.fieldContext.value.value"
           :accept="s.fieldMetadata.file?.accept"
-          :clearAriaLabel="s.fieldMetadata.file?.clearAriaLabel"
+          :chooseButtonText="packText(s, 'file.chooseButtonText')"
+          :changeButtonText="packText(s, 'file.changeButtonText')"
+          :noFileText="packText(s, 'file.noFileText')"
+          :clearAriaLabel="packText(s, 'file.clearAriaLabel')"
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :ariaLabelledby="`${s.fieldMetadata.path}-label`"
@@ -689,8 +776,9 @@ function passthroughSlotNames() {
           :disabled="s.fieldMetadata.disabled || s.disabled"
           :errorMessage="s.fieldContext.errorMessage.value"
           :placeholder="s.fieldMetadata.placeholder"
-          :showPasswordAriaLabel="s.fieldMetadata.password?.showAriaLabel"
-          :hidePasswordAriaLabel="s.fieldMetadata.password?.hideAriaLabel"
+          :autocomplete="s.fieldMetadata.autocomplete"
+          :showPasswordAriaLabel="packText(s, 'password.showAriaLabel')"
+          :hidePasswordAriaLabel="packText(s, 'password.hideAriaLabel')"
           :aria-describedby="ariaDescribedby(s.fieldMetadata.path, !!s.fieldMetadata.description, !!s.fieldContext.errorMessage.value)"
           :data-field-state="s.settings.showValidState ? inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) : undefined"
           :class="{ 'is-valid': s.settings.showValidState && inputFieldState(s.fieldContext.meta, !!s.fieldContext.errorMessage.value) === 'valid' }"
@@ -702,7 +790,7 @@ function passthroughSlotNames() {
           :ref="(el: unknown) => setStrengthBarRef(s.fieldMetadata.path, el)"
           :dataTestid="`${s.fieldMetadata.path}-input`"
           :password="s.fieldContext.value.value"
-          :labels="s.fieldMetadata.password?.strengthLabels"
+          :labels="resolveStrengthLabels(s)"
           announce="blur"
         />
       </slot>
@@ -711,7 +799,7 @@ function passthroughSlotNames() {
     <template #default-wizard="s">
       <slot name="default-wizard" v-bind="s">
         <FormWizard
-          :title="s.fieldContext.label"
+          :title="toValue(s.fieldContext.label)"
           :subTitle="s.fieldMetadata.description"
           :dataTestid="s.fieldMetadata.path"
           :steps="s.pages.map((page: any) => ({ title: toValue(page.fieldOptions?.label) ?? page.name, description: page.helpText, hasError: pageHasErrors(page.path) }))"
@@ -723,13 +811,13 @@ function passthroughSlotNames() {
           :next="s.next"
           :prev="s.prev"
           :gotoStep="s.gotoStep"
-          :nextButton="s.fieldMetadata.wizardTexts?.nextButtonText"
-          :prevButton="s.fieldMetadata.wizardTexts?.prevButtonText"
-          :submitButton="s.fieldMetadata.wizardTexts?.submitButtonText"
-          :stepText="s.fieldMetadata.wizardTexts?.stepText"
-          :stepErrorsText="s.fieldMetadata.wizardTexts?.stepErrorsText"
-          :stepperAriaLabel="s.fieldMetadata.wizardTexts?.stepperAriaLabel"
-          :stepAriaLabel="s.fieldMetadata.wizardTexts?.stepAriaLabel"
+          :nextButton="packText(s, 'wizardTexts.nextButtonText')"
+          :prevButton="packText(s, 'wizardTexts.prevButtonText')"
+          :submitButton="packText(s, 'wizardTexts.submitButtonText')"
+          :stepText="packText(s, 'wizardTexts.stepText')"
+          :stepErrorsText="packText(s, 'wizardTexts.stepErrorsText')"
+          :stepperAriaLabel="packText(s, 'wizardTexts.stepperAriaLabel')"
+          :stepAriaLabel="packText(s, 'wizardTexts.stepAriaLabel')"
         >
           <slot name="input" v-bind="s.slotProps ?? {}">
             <slot v-bind="s.slotProps ?? {}" />
@@ -763,7 +851,7 @@ function passthroughSlotNames() {
     <template #wizardSummaryPage="s">
       <slot name="wizardSummaryPage" v-bind="s">
         <SectionCard
-          :label="s.fieldContext.label"
+          :label="toValue(s.fieldContext.label)"
           :description="s.fieldMetadata.description"
           :errorMessage="s.fieldContext.errorMessage.value"
           :dataTestid="s.fieldMetadata.path"
@@ -776,7 +864,7 @@ function passthroughSlotNames() {
           />
           <div v-if="s.fieldMetadata.wizardSummary?.confirmation" class="sft-confirm">
             <p class="sft-confirm-strong">
-              {{ s.fieldMetadata.wizardSummary?.confirmationTitle ?? 'Ready to submit?' }}
+              {{ packText(s, 'wizardSummary.confirmationTitle', 'Ready to submit?') }}
             </p>
             <p>
               {{ s.fieldMetadata.wizardSummary?.confirmation }}

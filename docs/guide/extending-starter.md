@@ -37,6 +37,15 @@ Pass the wrapper as the template and use the new types like any built-in one. Ty
 <DynamicForm :metadata="metadata" :template="ProjectFormTemplate" />
 ```
 
+## Language packs in your own components
+
+Anything you add through the wrapper (or place next to the form, like the standalone `ReviewGroup` and `SubmissionSuccess` components) can resolve its texts against the same [language pack](/guide/starter-template#translating-the-chrome-language-packs) the template uses, through four small exports:
+
+- `resolvePackText(explicit, activePack, key, fallback?, params?)`: the resolver the template itself uses. Your explicit value wins, then the pack's value for `key` (any dot-path string, including keys you invent for your own components), then your fallback.
+- `interpolatePackText(text, params)`: fills `{token}` placeholders; a token without a value stays visible instead of disappearing.
+- `resolvePackLocale(settings)`: the locale policy (`locale` setting, else the pack's own `locale`, else `en-US`), so your code and the template always agree.
+- `formatLocaleDate(value, locale, options?)`: read-only display of a stored `YYYY-MM-DD` date under that locale.
+
 ## Notes
 
 The full contract (collision semantics, reserved names, and restyling built-in controls with the same wrapper) is documented in [extendMetadata()](/reference/starter-extend-metadata).

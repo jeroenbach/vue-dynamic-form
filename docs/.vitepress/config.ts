@@ -45,13 +45,13 @@ export default defineConfig({
           items: [
             { text: 'Why Vue Dynamic Form', link: '/guide/why' },
             { text: 'Getting Started', link: '/guide/getting-started' },
-            { text: 'The Starter Template', link: '/guide/starter-template' },
             { text: '1. Define Your Field Types', link: '/guide/define-metadata' },
             { text: '2. Build a Template', link: '/guide/building-templates' },
             { text: '3. Wire Up a Form', link: '/guide/your-first-form' },
             { text: '4. Reactive Fields', link: '/guide/reactive-fields' },
             { text: '5. Advanced Fields', link: '/guide/advanced-fields' },
             { text: 'Validation', link: '/guide/validation' },
+            { text: 'The Starter Template', link: '/guide/starter-template' },
             { text: 'Extending The Starter Template', link: '/guide/extending-starter' },
           ],
         },
@@ -91,6 +91,12 @@ export default defineConfig({
             { text: 'Wizard', link: '/examples/wizard' },
             { text: 'Reactive Fields', link: '/examples/reactive-fields' },
             { text: 'Validation', link: '/examples/validation' },
+          ],
+        },
+        {
+          text: 'Starter Template',
+          items: [
+            { text: 'Language Packs', link: '/examples/language-packs' },
           ],
         },
         {

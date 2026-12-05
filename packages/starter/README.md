@@ -207,6 +207,62 @@ Every custom property the stylesheet declares on `:root` is listed below, with i
 
 A few of these (`--sft-radius-md`, `--sft-radius-xl`, `--sft-radius-pill`) are reused across several unrelated pieces of chrome that happen to share the same shape today; overriding one of them changes all of its listed call sites together, not just one.
 
+## Internationalization
+
+Every piece of chrome the template renders (wizard buttons and progress text, array add/remove labels, the choice picker's add/limit text, the password toggle's aria labels, the select fallback placeholder, the file-upload button and empty-state texts, the optional tag) is written in English out of the box. A language pack translates all of it with one setting; your own content (field labels, descriptions, option names) stays exactly as you write it:
+
+```ts
+import type { StarterDynamicFormSettings } from '@bach.software/vue-dynamic-form-starter';
+import { myPack } from './myPack'; // your own pack, see below; absent means English
+
+const settings: StarterDynamicFormSettings = {
+  activePack: myPack,
+};
+```
+
+`activePack` also accepts a lookup function `(key: string) => string | undefined` instead of a static object, so a consumer already using `vue-i18n` (or any other i18n solution) can point it at their own `t()`; a key the function does not translate returns `undefined` and falls back to the built-in English text.
+
+A pack is a plain object, so a one-off text for one form is just a spread:
+
+```ts
+import { enStarterPack } from '@bach.software/vue-dynamic-form-starter';
+
+const settings: StarterDynamicFormSettings = {
+  activePack: {
+    ...enStarterPack,
+    wizardTexts: { ...enStarterPack.wizardTexts, submitButtonText: 'Complete registration' },
+  },
+};
+```
+
+### Authoring a custom pack
+
+A pack is shaped like the exported `StarterLanguagePack` type, the same shape the shipped `enStarterPack` uses. A key a pack leaves out falls back to the built-in English text:
+
+```ts
+import type { StarterLanguagePack } from '@bach.software/vue-dynamic-form-starter';
+
+const myPack: StarterLanguagePack = {
+  locale: 'nl-NL',
+  optionalText: 'Optioneel',
+  wizardTexts: { nextButtonText: 'Volgende', prevButtonText: 'Terug' },
+  array: { addButtonText: 'Nog een toevoegen' },
+  // ...every other chrome group StarterLanguagePack declares, plus a `messages` set below
+};
+```
+
+Translated validation messages are a separate, opt-in channel: `starterMessages(messages?)` returns a ready-to-spread `settings.messages` object, defaulting to the shipped English set, or taking your own pack's `messages` sub-shape:
+
+```ts
+import { starterMessages } from '@bach.software/vue-dynamic-form-starter';
+
+const settings = {
+  messages: { ...starterMessages(myPack.messages), required: 'My own text' },
+};
+```
+
+Nothing is applied automatically: selecting a pack never changes validation text on its own; your own per-rule override always wins. A `decimal` field also formats and accepts numbers under the active pack's `locale` (or the separate `locale` setting), and the exported `formatLocaleDate(value, locale, options?)` util formats a stored `date` value for read-only display (e.g. a review row) under that same locale. Your own components (including the standalone `ReviewGroup`/`SubmissionSuccess`) can resolve their texts against the same pack with the exported `resolvePackText(explicit, activePack, key, fallback?)`. The full guide section, including the date field's locale limitations, is at [vue-dynamic-form.bach.software/guide/starter-template#translating-the-chrome-language-packs](https://vue-dynamic-form.bach.software/guide/starter-template#translating-the-chrome-language-packs).
+
 ## Adding a field type or a property
 
 ```vue
@@ -265,5 +321,10 @@ Caveats:
 | `AppButton`                                                                               | component, a standalone button (with its `AppButtonProps` type)           |
 | `ChoiceArraySectionCard`                                                                  | component, a standalone repeatable choice section card                    |
 | `ChoiceOption`                                                                            | type, the option shape `ChoiceSectionCard`/`ChoiceArraySectionCard` take  |
+| `enStarterPack`                                                                           | the shipped English language pack                                         |
+| `StarterLanguagePack`, `StarterPackLookup`                                                | types of a language pack, and of the consumer-lookup-function alternative |
+| `resolvePackText`                                                                         | function, resolves one chrome string through the pack precedence chain    |
+| `starterMessages`                                                                         | function, returns a ready-to-spread `settings.messages` dictionary        |
+| `formatLocaleDate`                                                                        | function, locale-aware read-only display of a stored `date` value         |
 | `FieldMetadata`, `GetMetadataType`, `GetDynamicFormSettingsType`, `MetadataConfiguration` | types re-exported from the core package                                   |
 | `@bach.software/vue-dynamic-form-starter/style.css`                                       | the stylesheet                                                            |

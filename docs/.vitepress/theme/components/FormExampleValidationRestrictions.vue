@@ -44,6 +44,7 @@ const metadata: Metadata[] = [
   },
   {
     name: 'amount',
+    type: 'decimal',
     fieldOptions: { label: 'Amount (USD)' },
     description: 'Must be greater than 0, at most $10,000, and no more than 2 decimal places.',
     placeholder: '0.00',

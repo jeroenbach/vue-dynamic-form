@@ -2,7 +2,7 @@
 id: ST-02
 type: story
 feature: FEAT-012
-status: approved
+status: done
 approved_by: Jeroen
 pr: ""
 ---
@@ -121,7 +121,69 @@ Findings:
 3. **(nit) The AC2 anti-brittleness substitution helper assumes string-valued dictionary entries and will break on a `(ctx) => string` entry.** The "Avoiding content-text brittleness" step 2 does `.replace()` on `enStarterPack.messages[key]`. The story's own edge case allows a dictionary value to be a `(ctx) => string` function, and the edge-cases-to-tests section handles function values only in a separate test, not in the AC2 `it.each`. If any shipped English entry is a function, the AC2 row for it throws in the helper rather than asserting. Low risk (the shipped English set is very likely all strings), but the substitution helper should branch on `typeof entry` (call if function, substitute if string) so a future function-valued entry does not silently break AC2. No routing needed (nit).
 
 ## Implementation notes
-Filled by developer during implementation.
+
+Built on ST-01's already-landed `packages/starter/src/languagePack.ts` (`StarterLanguagePack`, `enStarterPack`, `resolvePackText`):
+
+- `enStarterPack.messages` now carries a translated English string for all 18 unprefixed `DynamicFormSettings.messages` keys (`required` through `totalDigits`, per AC6's exact set; none prefixed `xsd_`/`vdf_`). Values are plain strings using the same `{field}`/positional/named placeholders the engine's `resolveMessage` already supports; no new `ValidationMessage` shape.
+- Added `starterMessages(messages?)` in `languagePack.ts`, exported from `packages/starter/src/index.ts`. Per the adversarial review's finding-1 correction, the signature's default/empty-call path returns `enStarterPack.messages` and an explicit call returns the given `messages` sub-shape unchanged (no backfill), matching the QA plan's AC5(b) deep-equal expectation.
+- Deviation (type-only, behavior unchanged): the parameter and return type are typed `NonNullable<StarterLanguagePack['messages']>` rather than the literal `StarterLanguagePack['messages']` AC5's proposed signature shows. The optional-including type made every call site require a `!`/`?? {}` guard for no behavioral reason, since the function always returns a defined object; a bare `starterMessages(undefined)` call is now a type error, which has no legitimate use case. Noted here rather than treated as a feature-architecture deviation, since the public contract (what a consumer passes and gets back) is identical.
+- Test files added: `packages/starter/src/__tests__/starterMessages.logic.test.ts` (AC5, AC6, and the string/function shape edge case) and `packages/starter/src/__tests__/starterMessages.validation.test.ts` (AC1-AC4 plus the partial-pack-no-backfill edge case, split into field-level/array-level/choice-level `describe` blocks mirroring the engine's own three validation test files). No shipped English entry is function-valued, so the QA plan's conditional "exercise a function-valued entry" test does not apply; the logic test's string/function shape check still guards against one slipping in later.
+- Updated `publicApiSurface.test.ts` and `index.test.ts`'s exact-export-list assertions (twelve to thirteen runtime values) for the new `starterMessages` export, per the QA plan's Coverage section.
+- `specs/components.md`'s starter row: added `starterMessages` to the export list and described the 18-key dictionary and the helper's no-backfill contract.
+- Appended a "Translated validation messages (opt-in)" sub-bullet to the shared `.changeset/starter-language-packs.md` (no second changeset file, per architecture).
+- Checks run: `pnpm run ci:test` (core 974 tests, starter 958 tests, docs 102 tests, all passing), `pnpm run ci:lint`, `pnpm run ci:typecheck`, `pnpm -r ci:test:coverage` (starter `languagePack.ts` at 100% statements/branches/functions/lines; overall package coverage unchanged from baseline, no newly-uncovered code). No visual/UI change, so no screenshots.
 
 ## Verification report
-Filled by qa-verifier after implementation.
+
+**Checks run:** `pnpm run ci:test` (core 974/974, starter 958/958, docs 102/102, all passing), `pnpm run ci:lint` (clean), `pnpm run ci:typecheck` (clean), `pnpm -r ci:test:coverage` (`languagePack.ts` 100% statements/branches/functions/lines; starter overall 99.7% stmts/94.64% branch, core untouched at 98.47% stmts; no drop against baseline). `packages/core/src/` confirmed untouched by `git diff --stat`.
+
+**Acceptance criteria:**
+
+| AC  | Verdict | Evidence |
+| --- | ------- | -------- |
+| AC1 | pass | `starterMessages.validation.test.ts`: every field/array/choice row mounts with and without the pack and asserts the texts differ; a dedicated test confirms no `.sft-error` on a pristine field with the pack active. No-pack code path is untouched (opt-in by construction); the literal generic-fallback text itself stays guarded by core's pre-existing tests, per the QA plan's scope note. |
+| AC2 | pass | `it.each` over all 18 keys in `starterMessages.validation.test.ts`, each asserting rendered text equals an independently-substituted value from `enStarterPack.messages[key]`. |
+| AC3 | pass | "keeps a consumer override winning..." test: `required` override wins, sibling `minLength` still renders pack text. |
+| AC4 | pass | Folded into the AC2 rows per the QA plan; positional/named placeholders (`{0}`, `{min}`, `{max}`, `{length}`, `{digits}`, etc.) exercised and asserted. |
+| AC5 | pass | `starterMessages.logic.test.ts`: no-arg call deep-equals `enStarterPack.messages`; `starterMessages({ required: 'x' })` deep-equals exactly `{ required: 'x' }` with `Object.keys` length 1, proving no backfill. |
+| AC6 | pass | Same file: exact 18-key set equality against the unprefixed name list, and no key matches `/^(xsd_|vdf_)/`. |
+
+Edge cases: partial-pack-no-backfill covered at both unit (AC5b) and integration level ("falls through to the plain fallback..." test); string/function shape of dictionary values asserted in `starterMessages.logic.test.ts`.
+
+**Prototype comparison:** not applicable; no visual/UI change (messages resolve above the template, confirmed by `StarterFormTemplate.vue`/`ErrorMessage.vue` being untouched by this story's diff).
+
+**Compliance findings:**
+- `enStarterPack.messages` carries exactly the 18 unprefixed `DynamicFormSettings.messages` keys, verified against `packages/core/src/types/DynamicFormSettings.ts`.
+- Opt-in rule holds: no code path auto-populates `settings.messages`; `starterMessages()` is read-only and only takes effect when the consumer spreads it.
+- Consumer-wins merge semantics confirmed (AC3 test, both unit and integration level for partial packs).
+- `specs/components.md`'s starter row documents the 18-key dictionary, the no-backfill contract, and the new exports (`enStarterPack`, `resolvePackText`, `starterMessages`, `StarterLanguagePack`, `StarterPackLookup`).
+- `.changeset/starter-language-packs.md` carries the required "Translated validation messages (opt-in)" sub-bullet, business-purpose-first, appended to ST-01's shared file (no second changeset file).
+- `publicApiSurface.test.ts`/`index.test.ts` updated to the new exact 13-export list, closing the exact-list-assertion gap the QA plan flagged.
+- Recorded deviation (param/return type `NonNullable<StarterLanguagePack['messages']>` instead of the optional-including type AC5's signature literally shows): accepted. The public contract (what a consumer passes and gets back) is unchanged; the stricter type only rejects a `starterMessages(undefined)` call, which has no legitimate use (the optional parameter's absent-call path already covers that case) and removes a now-unnecessary `!`/`?? {}` guard at call sites. No behavior change, no silent override of a feature-level decision.
+- No undocumented exports found beyond the ones declared in the architecture and reflected in `components.md`.
+
+**Verdict: pass.**
+
+This closes ST-02. The feature (FEAT-012) remains `in-progress`: ST-03, ST-04, and ST-05 are still open, so the feature itself does not move to `done` yet.
+
+Reminder to the maintainer: link the PR in this story's `pr` frontmatter field once opened.
+
+```
+Add a translated English validation-message dictionary to the starter template
+
+Let a form built with @bach.software/vue-dynamic-form-starter show validation
+errors (required, length, pattern, numeric range, digit restrictions, and the
+rest of the rules) in consistent English prose instead of vee-validate's
+generic fallback text, closing the gap between the chrome pack's translated
+copy and the engine's own error messages.
+
+Adds enStarterPack.messages (18 entries, one per unprefixed
+DynamicFormSettings.messages key) and the starterMessages(messages?) helper,
+exported from packages/starter/src/index.ts, ready to spread into
+settings.messages. Opt-in by construction: nothing is applied automatically,
+and a consumer's own per-rule override always keeps winning. Updates
+specs/components.md and appends a changelog sub-bullet to the shared starter
+language-pack changeset.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+```

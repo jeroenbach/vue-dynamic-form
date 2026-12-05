@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
+import { interpolatePackText } from '@/languagePack';
 
 export interface Props {
   id?: string
@@ -7,6 +8,12 @@ export interface Props {
   accept?: string
   disabled?: boolean
   errorMessage?: string
+  /** Trigger button text while no file is held. Defaults to "Choose file". */
+  chooseButtonText?: string
+  /** Trigger button text while a file is held. Defaults to "Change file". */
+  changeButtonText?: string
+  /** Filename slot text while no file is held. Defaults to "No file chosen". */
+  noFileText?: string
   /** Aria label of the clear button; `{name}` is the chosen filename. Defaults to "Remove {name}". */
   clearAriaLabel?: string
   // Explicit props rather than attrs fallthrough: attrs would land on the wrapper div, and
@@ -44,7 +51,7 @@ watch(() => value, (newValue) => {
 <template>
   <div class="sft-file" :class="{ 'is-invalid': !!errorMessage, 'is-disabled': disabled }" :data-testid="dataTestid">
     <label class="sft-btn sft-btn-default sft-file-trigger">
-      {{ value ? 'Change file' : 'Choose file' }}
+      {{ value ? (changeButtonText ?? 'Change file') : (chooseButtonText ?? 'Choose file') }}
       <input
         :id="id"
         ref="nativeInput"
@@ -59,12 +66,12 @@ watch(() => value, (newValue) => {
         @blur="$emit('blur', $event)"
       >
     </label>
-    <span class="sft-file-name" :class="{ 'is-empty': !value }">{{ value?.name ?? 'No file chosen' }}</span>
+    <span class="sft-file-name" :class="{ 'is-empty': !value }">{{ value?.name ?? noFileText ?? 'No file chosen' }}</span>
     <button
       v-if="value"
       type="button"
       class="sft-file-clear"
-      :aria-label="(clearAriaLabel ?? 'Remove {name}').replace('{name}', value.name)"
+      :aria-label="interpolatePackText(clearAriaLabel ?? 'Remove {name}', { name: value.name })"
       @click="clear"
     >
       &times;

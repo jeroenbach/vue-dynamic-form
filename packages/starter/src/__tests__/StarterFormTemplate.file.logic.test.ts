@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { selectFile } from './fixtures/fileHelpers';
 import { fileMetadata } from './fixtures/metadata';
 import { mountInForm } from './fixtures/mountInForm';
+import { testLanguagePack } from './fixtures/testLanguagePack';
 
 describe('component StarterFormTemplate - file field, model updates and external resets', () => {
   it('updates the model with the picked file and shows its name', async () => {
@@ -24,15 +25,16 @@ describe('component StarterFormTemplate - file field, model updates and external
     expect(wrapper.find('.sft-file-clear').attributes('aria-label')).toBe('Remove jeroen-bach-resume.pdf');
   });
 
-  it('lets an explicit file.clearAriaLabel win over the filename-interpolated default', async () => {
+  it('resolves the clear button\'s aria-label from the active pack, keeping the filename interpolation', async () => {
     const { wrapper } = await mountInForm({
-      metadata: { ...fileMetadata, file: { ...fileMetadata.file, clearAriaLabel: 'Remove attachment' } },
+      metadata: fileMetadata,
+      settings: { activePack: testLanguagePack },
     });
 
     await selectFile(wrapper.find('.sft-file-native'), 'jeroen-bach-resume.pdf');
     await flushPromises();
 
-    expect(wrapper.find('.sft-file-clear').attributes('aria-label')).toBe('Remove attachment');
+    expect(wrapper.find('.sft-file-clear').attributes('aria-label')).toBe('Verwijder-ish jeroen-bach-resume.pdf');
   });
 
   it('clicking the clear button resets the model and the native input\'s own value together', async () => {

@@ -52,9 +52,12 @@ describe('decision A variable-driven color spots', () => {
     expect(effectiveDarkValue(name)).toBe(rootValue);
   });
 
-  it('gives --sft-input-border no dark override', () => {
-    expect(variableIn(darkBlock, '--sft-input-border')).toBeUndefined();
-    expect(variableIn(rootBlock, '--sft-input-border')).toBeDefined();
+  it('gives --sft-input-border its own dark override, distinct from the light value', () => {
+    const rootValue = variableIn(rootBlock, '--sft-input-border');
+    const darkValue = variableIn(darkBlock, '--sft-input-border');
+    expect(rootValue).toBeDefined();
+    expect(darkValue).toBeDefined();
+    expect(darkValue).not.toBe(rootValue);
   });
 });
 

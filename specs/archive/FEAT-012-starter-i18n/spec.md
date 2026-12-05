@@ -1,7 +1,7 @@
 ---
 id: FEAT-012
 type: feature
-status: in-progress
+status: done
 approved_by: Jeroen
 epic: ""
 ---
@@ -339,3 +339,80 @@ Split by the scrum-master along the Architecture section's "Natural slicing seam
 5. [ST-05 - Documentation, live example/story, components.md, README, and the Dutch worked example](./stories/ST-05-docs-and-worked-example/spec.md) - seam 4. Depends on ST-01 through ST-04 all being implemented ("depends on 1-3 being present to document"). Runs last; authors the Dutch worked example as documented, non-exported source and finalizes the shared changeset.
 
 ST-01, ST-02, ST-03, and ST-04 are additive and non-overlapping in the files they touch, so they may be implemented in parallel; ST-05 is strictly last.
+
+## Final review
+
+Produced by the final-reviewer over the whole branch delta (all five stories combined), after every story verified `done`. This phase changes no status.
+
+### Verdict: clean after fix round 1
+
+Original audit: no blocker; one should-fix contract drift, three nice-to-have observations, two test gaps, one manual-test gap, two docs gaps. Fix round 1 resolved every work-order item (the should-fix, both test gaps, the manual-test gap, both docs gaps); the re-audit below confirms each one against the source and the re-run checks, and found no new defect in the fix diff. The three nice-to-haves remain open on purpose, documented for the maintainer, and do not block the PR.
+
+### Checks run (full branch)
+
+- `pnpm run ci:test` / `ci:lint` / `ci:typecheck`: all pass (core 974 tests, starter 1003 tests, zero lint/type errors).
+- `pnpm docs:test`: 8 files, 114 tests, pass. `pnpm docs:build`: compiles cleanly.
+- `pnpm -r ci:test:coverage`: core 98.47/92.94/98.37/98.47, starter 99.71/94.31/96/99.71, at or above every story-reported baseline.
+
+### Bugs
+
+| # | Severity     | Where                                                        | Finding |
+| - | ------------ | ------------------------------------------------------------ | ------- |
+| 1 | should-fix   | `StarterFormTemplate.vue`, `numberLocale()`                   | The template-level `activePack` prop also drives the number-formatting locale, contradicting its documented contract. Every doc surface (the prop docblock in `metadata.ts`, `docs/reference/starter-settings-theming.md`, `packages/starter/README.md`, `specs/components.md`, ST-01 AC8) says the prop "wins for chrome strings only". But `numberLocale()` calls `activePackFor(s)`, which prefers the prop. Verified with a scratch test: settings pack `nl-NL` plus prop `enStarterPack` displays `1,234.56` (en-US), not `1.234,56`. Fix either way: make `numberLocale()` read `s.settings.activePack` directly (matches ADR 4's "form-level setting is authoritative" for non-chrome channels), or amend the five doc surfaces to say the prop also supplies the default number locale. Then pin the chosen contract with a test. |
+| 2 | nice-to-have | `StarterFormTemplate.vue`, `focusedNumberDisplays`            | A focused restricted field that unmounts without a blur event (programmatic array-item removal, a `computedProps`-driven disappearance; Vue fires no blur on unmount) leaves its map entry behind. A later field at the same path then renders the stale "focused" display string while blurred until the next focus/blur cycle. Traced, not reproduced end to end. Suggested: clear entries for paths no longer rendered, or clear on unmount. |
+| 3 | nice-to-have | `dateDisplay.ts`, `formatLocaleDate`                          | An impossible calendar string matching the regex (e.g. `2026-02-30`) silently rolls over (`Date.UTC` yields Mar 2, 2026) instead of being returned unchanged like other non-dates. Suggested: round-trip the UTC parts against the input and return the input on mismatch. |
+| 4 | nice-to-have | `StarterFormTemplate.vue`, `ArraySectionCard`/`RepeaterCard` bindings | The `{itemName}`/`{itemNamePlural}` `.replace()` now also runs on explicit consumer values (previously passed raw to the component). A consumer whose explicit `array.addButtonText`/`noItemsTitle`/`newItemTitle` contains literal braces sees them substituted. Arguably a feature (consistent placeholder support); if kept, one sentence in the `array` section of `docs/reference/starter-field-properties.md` makes it deliberate. |
+
+Unverified questions (not bugs): `formatNumberForDisplay` goes through `Number(value)`, so a stored integer longer than about 15-17 significant digits (legal under a large `totalDigits`) would display with float-precision distortion while the stored value stays exact. No current fixture reaches that length; flagging only.
+
+Seams checked and found sound: ST-01 resolver + ST-03 formatting share `StarterFormTemplate.vue` without interference (string bindings vs `#default-input` block); the English pack's values match every component `withDefaults` string verbatim (checked against `FormWizard`, `Stepper`, `ArrayField`, `ArraySectionCard`, `RepeaterCard`, `ChoiceArraySectionCard`, `PasswordInput`, `PasswordStrengthBar`, `OptionalRequiredTag`); `PasswordStrengthBar` backfills per tier, so the per-tier merge cannot blank a label; `starterMessages` and the Dutch example cover the same 18 unprefixed keys with matching placeholders (checked against `DynamicFormSettings.messages`); `resolvePackText`'s arbitrary-key traversal genuinely supports the docs' `reviewGroup`/`submissionSuccess` groups; the focus/input/blur mechanism keeps the model canonical at every moment (re-traced after ST-03's fix round, confirmed display-only on focus). Formatting activating at `en-US` with no pack set is an observable change for existing restricted fields, but it is the approved design (prototype `#number-formatting`) and the package is unpublished at 0.0.0; noted, not a finding.
+
+### Test gaps
+
+| # | Gap | Suggested test |
+| - | --- | -------------- |
+| 1 | The locale default chain is never tested end to end: every shipped number-format test feeds `settings.locale` directly. Untested: (a) `settings.activePack.locale` drives formatting with no `locale` setting (verified by hand that it works), (b) `settings.locale` wins when both are set, (c) a lookup-function pack falls back to `en-US`. | Three cases in `packages/starter/src/__tests__/numberFormat.logic.test.ts`: mount `decimalMetadata` with a static nl-locale pack and no `locale` setting, assert `1.234,56`; same pack plus `locale: 'en-US'`, assert `1,234.56`; a function pack with no `locale` setting, assert `1,234.56`. |
+| 2 | `suffix` combined with a `fractionDigits`/`totalDigits` restriction (carried over from ST-03's verification note; the suffix-row branch binds identically by inspection, but no test proves it). | One case in `numberFormat.logic.test.ts`: `{ ...decimalMetadata, suffix: 'EUR' }`, assert the suffix renders and the `.sft-input-suffix-row input` shows the formatted value blurred and the plain form focused. |
+
+### Manual test gaps
+
+| # | Gap | Suggested demo |
+| - | --- | -------------- |
+| 1 | Locale-aware number formatting cannot be exercised by hand under a non-English locale anywhere. The Language Packs example has no `fractionDigits`/`totalDigits` text field (its quantity fields are native `number` type, which the formatter deliberately skips), and no docs demo sets `settings.locale` or a non-English pack on a restricted field. ST-03's own QA plan deferred its manual checklist to the ST-05 example, which did not include such a field. | Add a decimal field (e.g. a ticket price, `type: 'text'`, `restriction: { fractionDigits: 2 }`, `suffix: 'EUR'`) to `FormExamplePackSwitch.vue`'s metadata, so the existing English/Dutch toggle shows `1,234.56` versus `1.234,56` live, blurred and focused. Doubles as the manual surface for test gap 2. |
+
+### Docs gaps
+
+| # | Gap | Suggested place |
+| - | --- | --------------- |
+| 1 | The lookup-function key contract is undocumented: no page states which keys a `(key) => string \| undefined` pack receives. They are the dot-paths of `StarterLanguagePack` (e.g. `wizardTexts.nextButtonText`, `array.sectionAddButtonText`), plus the four per-tier leaves `password.strengthLabels.weak\|fair\|good\|strong`, which are not derivable from the type (the static pack declares one object there). A `vue-i18n` consumer cannot wire `t()` without this list. | A short key-contract note under "Selecting a pack" in `docs/guide/starter-template.md` (and one sentence in the README's Internationalization section): keys are the pack object's dot-paths, strength labels resolve per tier leaf key. |
+| 2 | The `locale` setting's docs say it defaults to "the active pack's own locale" without noting a lookup-function pack carries no locale (it falls back to `en-US`), so function-pack consumers must set `locale` themselves. | One sentence in the `locale` section of `docs/reference/starter-settings-theming.md`, cross-linked from the guide's number-formatting section. Folds naturally into gap 1's note. |
+
+### Spec bookkeeping
+
+All five story specs are `status: done` with verification reports (ST-03 carries a fail-then-pass pair, resolved correctly). `.changeset/starter-language-packs.md` is one cohesive minor entry for the whole capability with four sub-bullets, scoped to the starter package only. `specs/components.md`'s export list matches the real `index.ts` surface (pinned by `index.test.ts` and `publicApiSurface.test.ts`, fourteen runtime values plus the six types). The changeset's number-formatting bullet is accurate after ST-03's fix round.
+
+### What was reviewed
+
+Merge base `797ae3d` (origin/main); HEAD `f11fcdc` plus the entire uncommitted working tree (46 entries: 24 modified files, 21 new files, one spec edit from this review). Every changed source file was read in full with surrounding context, including the unchanged chrome components the resolver feeds. Deliberately skipped: commit `f11fcdc` itself (spec-plugin adoption, not FEAT-012 work) and `prototype.html` (design artifact). Playwright screenshots of the docs demos are left to the maintainer's pre-PR flow per the interactive-session rules.
+
+### Fix round 1
+
+- Bug 1 (should-fix) fixed in code: `numberLocale()` in `StarterFormTemplate.vue` now reads `s.settings.activePack`/`s.settings.locale` directly instead of going through `activePackFor()`, so the template-level `activePack` prop no longer leaks into number-formatting locale. Pinned with new tests in `numberFormat.logic.test.ts`.
+- Test gap 1 (locale default chain) and test gap 2 (suffix + fractionDigits/totalDigits) both added to `numberFormat.logic.test.ts`.
+- Manual test gap fixed: added a `fractionDigits: 2` price field with an `EUR` suffix to `FormExamplePackSwitch.vue`, documented in `docs/examples/language-packs.md`, so the live English/Dutch toggle now shows `1,234.56` versus `1.234,56` by hand.
+- Docs gap 1 (lookup-function key contract, including the `password.strengthLabels.*` leaf keys) and docs gap 2 (function-pack locale fallback) both added to `docs/guide/starter-template.md`, with the fallback note mirrored in `docs/reference/starter-settings-theming.md`.
+- The three nice-to-haves (stale `focusedNumberDisplays` entry, `formatLocaleDate` impossible-date rollover, `{itemName}` substitution on explicit values) are left as documented, unfixed findings for the maintainer.
+
+### Re-audit after fix round 1
+
+Produced by the final-reviewer over the fix diff, with each original finding re-verified against the current source. No status changed.
+
+- **Bug 1 (should-fix): resolved.** `numberLocale()` in `StarterFormTemplate.vue` now reads `s.settings.locale` first, then `s.settings.activePack.locale` for a static pack, falling back to `enStarterPack.locale`; it no longer calls `activePackFor()`, so the template-level `activePack` prop can no longer leak into the number locale. `activePackFor()` itself is unchanged, so the prop still wins for chrome strings exactly as documented. Pinned by two new tests ("number locale ignores the template-level activePack prop" in `numberFormat.logic.test.ts`), which mount through `createConsumerWrapper({ activePack })` so the prop path is genuinely exercised; the first case (settings pack `nl-NL`, prop pack `en-US`, expects `1.234,56`) would have failed before the fix. The docs now state the pinned contract explicitly in the guide's number-formatting section and the `locale` reference entry.
+- **Test gap 1 (locale default chain): resolved.** Three new cases in `numberFormat.logic.test.ts` ("number locale default chain"): pack locale drives formatting with no `locale` setting, explicit `locale` wins over the pack's locale, and a lookup-function pack falls back to `en-US`. Each asserts the rendered input value, not just execution.
+- **Test gap 2 (suffix + restriction): resolved.** New case "number formatting with a unit suffix": `fractionDigits: 2` plus `suffix: 'EUR'`, asserting the suffix renders and the `.sft-input-suffix-row input` shows `1.234,56` blurred and `1234,56` focused under `nl-NL`.
+- **Manual-test gap: resolved.** `FormExamplePackSwitch.vue` gained a `ticketPrice` field (`type: 'text'`, `restriction: { fractionDigits: 2 }`, `suffix: 'EUR'`), driven by the live English/Dutch toggle through `settings.activePack`, so the en-US versus nl-NL formatting is now reachable by hand, blurred and focused; `docs/examples/language-packs.md` names it in the behaviour list. The example also exercises the fixed settings-driven number-locale path.
+- **Docs gap 1 (lookup-function key contract): resolved.** The guide's "Translating the chrome" section now states the keys are the pack object's dot-paths, names examples, and spells out the `password.strengthLabels.weak|fair|good|strong` per-tier leaf keys and the `undefined` fall-through. Residual nice-to-have only: the starter README's Internationalization section mentions the lookup function but not the key contract; a one-sentence pointer to the guide would complete it, not required.
+- **Docs gap 2 (function-pack locale fallback): resolved.** Both the guide's number-formatting section and the `locale` entry in `docs/reference/starter-settings-theming.md` state that a lookup-function pack carries no `locale` and falls back to `en-US` unless the `locale` setting is given.
+- **Nice-to-haves 2, 3, 4: confirmed still open and unchanged in source** (no unmount cleanup for `focusedNumberDisplays`, no round-trip guard in `dateDisplay.ts`, `{itemName}`/`{itemNamePlural}` `.replace()` still runs on explicit values). Left for the maintainer as documented.
+
+Fix-diff review found no new defect: the `numberLocale()` rewrite touches no other channel (chrome resolution and `starterMessages` composition are untouched), the new comment explains the chrome-only prop rule without process references, and the example's new field is additive metadata inside the existing wizard step. Checks re-run on the fixed state: starter suite 109 files / 1009 tests pass, `numberFormat.logic.test.ts` 23/23, `pnpm docs:test` 114 pass, `pnpm docs:build` compiles cleanly, eslint clean on the three fix-touched files. Core suite, full lint/typecheck, and coverage were reported green by the developer after the fix and were spot-checked, not fully re-run.

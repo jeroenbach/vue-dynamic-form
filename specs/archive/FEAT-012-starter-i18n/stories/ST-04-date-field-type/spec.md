@@ -2,7 +2,7 @@
 id: ST-04
 type: story
 feature: FEAT-012
-status: approved
+status: done
 approved_by: Jeroen
 pr: ""
 ---
@@ -117,7 +117,54 @@ Story-level (lite) review: blockers first, checked against the installed source 
 Status: `awaiting-approval` — all five findings are resolved: findings 1-4 as before, and finding 5 (this correction) by Jeroen, rewriting the story to the accurate scope. No blocker, Open question, or unrouted should-fix remains.
 
 ## Implementation notes
-Filled by developer during implementation.
+
+Implemented exactly to the corrected scope: no new value type, component, or slot.
+
+- `packages/starter/src/metadata.ts`: added `date?: { min?: string, max?: string }` to `StarterFieldProperties`, doc comment mirroring `number?`'s and noting the `xsd_minInclusive`/`xsd_maxInclusive` non-composition caveat (AC1, AC4).
+- `packages/starter/src/StarterFormTemplate.vue`: the `#default-input` block's `:min`/`:max` bindings on both the plain and suffix-row `TextInput` branches now read `s.fieldMetadata.number?.min ?? s.fieldMetadata.date?.min` (and the `max` equivalent), since `number` and `date` are mutually exclusive field types sharing the same native attribute (AC1, edge case: no stray `min`/`max="undefined"` when `date?` is unset).
+- `packages/starter/src/dateDisplay.ts` (new): exports `formatLocaleDate(value, locale, options?)`. Parses `YYYY-MM-DD` into explicit parts, builds a UTC-anchored `Date`, and formats with `Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })` (default `{ dateStyle: 'long' }`), so the result never depends on the process's local timezone (AC5). A non-ISO input is returned unchanged rather than throwing.
+- `packages/starter/src/index.ts`: exports `formatLocaleDate` (AC6).
+- Tests: extended `StarterFormTemplate.textModes.test.ts` (date min/max forwarding, both branches, plus the no-`date?`-set case), `StarterFormTemplate.textModes.validation.test.ts` (date native-bound-alone no-op, `xsd_pattern` on `date`, `xsd_minInclusive` always-fails on `date`, and the combined native-bound-plus-`xsd_minInclusive` independence case), new `dateDisplay.logic.test.ts` (locale formatting, timezone independence, custom `Intl.DateTimeFormatOptions`, non-ISO passthrough, and an entry-point-identity check for AC6), and updated `publicApiSurface.test.ts`/`index.test.ts`'s export-list assertions and `metadata.golden.ts`'s `GoldenFieldProperties` for the new `date?` group.
+- `specs/components.md` and the shared `.changeset/starter-language-packs.md` updated with a dedicated sub-bullet for this story's additions.
+- No deviations from the story's architecture reference.
 
 ## Verification report
-Filled by qa-verifier after implementation.
+
+### Checks run
+- `pnpm run ci:test` (core, starter, docs): all pass, 1003 starter tests, 0 failures.
+- `pnpm run ci:lint`: clean, zero errors.
+- `pnpm run ci:typecheck`: clean, zero errors (core, starter, storybook).
+- `pnpm -r ci:test:coverage` (`TZ=Europe/Amsterdam`): starter 99.71% stmts / 94.31% branch / 96% funcs; `dateDisplay.ts` 100/100/100. No drop against baseline; the few uncovered lines (`StarterFormTemplate.vue:239`, `FormWizard.vue`, etc.) are pre-existing fallback branches unrelated to this story.
+
+### Acceptance criteria
+| AC | Result | Evidence |
+| --- | --- | --- |
+| AC1 | Pass | `number?.min ?? date?.min` / `max` wired on both `TextInput` branches (`StarterFormTemplate.vue`); new `it.each`-style cases in `StarterFormTemplate.textModes.test.ts` cover plain branch, suffix-row branch, and the no-stray-`undefined` absent case. No new value type/component/slot added. |
+| AC2 | Pass | `textModes.validation.test.ts`: "enforces nothing on submit from date.min/max alone" asserts no `.sft-error` with only a native bound set. |
+| AC3 | Pass | New `xsd_pattern` case on `date` in `textModes.validation.test.ts` fails exactly like other text-mode types. |
+| AC4 | Pass | New `xsd_minInclusive` case asserts the error **is** present for a non-empty date value, with a comment explaining the `NaN` coercion; matches the documented limitation, not "fixed". |
+| AC5 | Pass | `dateDisplay.logic.test.ts`: `formatLocaleDate` is UTC-anchored (`Date.UTC` construction, `timeZone: 'UTC'` in the formatter); explicit timezone-independence test compares against a UTC-anchored expectation and demonstrates the naive-parse bug it avoids; locale passed explicitly on every call. |
+| AC6 | Pass | `formatLocaleDate` exported from `index.ts`; `dateDisplay.logic.test.ts` asserts identity with the entry-point import; `index.test.ts`/`publicApiSurface.test.ts` include it in the exhaustive export list. |
+| AC7 | Pass (documented, not unit-tested per QA plan) | Manual checklist item 2 covers it; no regression risk since no markup changed. |
+
+### Edge cases
+- Native bound + `xsd_minInclusive` independence: covered by the combined test in `textModes.validation.test.ts` (native `min` attribute present, `xsd_minInclusive` still fails).
+- No `date?` set: covered, asserts absent attributes and no stray `="undefined"`.
+
+### Prototype / visual comparison
+Not applicable: the story's Design reference confirms no prototype anchor exists for this slice (no new input, chrome, or layout). No visual drift risk since `StarterFormTemplate.vue`'s markup for the `date`-typed input is unchanged; only the `:min`/`:max` binding expression gained a `?? date?.min/max` fallback.
+
+### Compliance findings
+- Scope held exactly: no new `StarterValueTypes` member, component, or slot. Precedence between `number?` and `date?` is correct because the two groups are mutually exclusive by field type (confirmed in `metadata.ts` and `components.md`).
+- `specs/components.md` starter row updated with the `date?` group property and `formatLocaleDate`, matching the shipped surface.
+- Changeset (`.changeset/starter-language-packs.md`) carries a dedicated "Locale-aware date display" sub-bullet, business-purpose framed, consistent with the shared ST-01 changeset file (no second changeset created).
+- `GoldenFieldProperties`/`GoldenSettingsProperties` in `metadata.golden.ts` updated for `date?`, `activePack`, `locale`, keeping the drift guard honest.
+- No undocumented exports: `formatLocaleDate` is the only new runtime export from this slice and it is accounted for everywhere the export list is asserted.
+- No silent deviation from the feature's binding scope; Implementation notes confirm "no deviations from the story's architecture reference."
+
+### Verdict
+**Pass.** All acceptance criteria verified against the live test suite and source; no out-of-scope additions found; checks (test/lint/typecheck/coverage) all green.
+
+This is ST-04 of FEAT-012; with ST-01 through ST-04 all previously or now verified `done`, confirm with the maintainer whether ST-05 (documentation) remains the feature's last open story before moving FEAT-012 to `done`.
+
+Reminder: link the PR in this story's `pr` frontmatter field once opened.
