@@ -20,4 +20,11 @@ describe('component StarterFormTemplate - whole-template accessibility', () => {
     expect(wrapper.find('.sft-error').exists()).toBe(true);
     await expectNoAxeViolations(wrapper.element);
   });
+
+  it('has no violations when every field renders readonly instead of editable', async () => {
+    const { wrapper } = await mountInForm({ metadata: { ...axeFormMetadata, readonly: true, skipValidation: true } });
+
+    expect(wrapper.find('.sft-readonly-value').exists()).toBe(true);
+    await expectNoAxeViolations(wrapper.element);
+  });
 });

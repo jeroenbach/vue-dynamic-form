@@ -32,7 +32,10 @@ type Props = DynamicFormItemProps<InternalMetadata>;
 // #endregion
 
 // #region Props, Emits and inject
-const { fieldMetadata, pathOverride, minOccursOverride, maxOccursOverride, partOfChoiceField } = defineProps<Props>();
+// skipValidationOverride defaults to undefined explicitly: Vue casts an absent optional boolean
+// prop to `false` unless it has an explicit default, which would collapse the undefined/false
+// distinction this cascade depends on ("inherit" vs "opt out").
+const { fieldMetadata, pathOverride, minOccursOverride, maxOccursOverride, skipValidationOverride = undefined, partOfChoiceField } = defineProps<Props>();
 const emits = defineEmits<Emit>();
 const settings = inject<ComputedRef<DynamicFormSettings>>(dynamicFormSettingsKey);
 // #endregion
@@ -93,6 +96,18 @@ const _maxOccursOverride = computed(() =>
   maxOccurs.value === 0 ? 0 : 1,
 );
 
+// Same nearest-explicit-value cascade as DynamicFormItem.vue: this array's own explicit value
+// wins, else the threaded ancestor override, else the form-wide default. `field` here is the
+// owning DynamicFormItem's own computedField, so a computedProps-driven value is observed too.
+const effectiveSkipValidation = computed(() =>
+  field.value?.skipValidation ?? skipValidationOverride ?? settings?.value?.skipValidation ?? false,
+);
+
+// Threaded to each item, mirroring skipValidationOverrideForDescendants in DynamicFormItem.vue.
+const _skipValidationOverride = computed(() =>
+  field.value?.skipValidation ?? skipValidationOverride,
+);
+
 const _canAddItems = computed(() => maxOccurs.value > fields.value?.length);
 const _canRemoveItems = computed(() => {
   // Choice-field children can be removed down to 0.
@@ -113,6 +128,10 @@ const _canRemoveItems = computed(() => {
 // to break here — the array field does not depend on its own validation value.
 const combinedValidation = computed<GenericValidateFunction[]>(() => {
   _analytics_constructValidationCount++;
+
+  // "Not validated, period": suppresses xsd_minOccurs and xsd_maxOccurs alike.
+  if (effectiveSkipValidation.value)
+    return [];
 
   const _validations: GenericValidateFunction[] = [];
   const _messages = settings?.value?.messages;
@@ -283,6 +302,7 @@ function guardAndNotifyItemUpdate(value: any, index: number) {
         :template="template"
         :slotProps
         :maxOccursOverride="_maxOccursOverride"
+        :skipValidationOverride="_skipValidationOverride"
         :canAddItems="_canAddItems"
         :canRemoveItems="_canRemoveItems"
         :addItem="_addItem"

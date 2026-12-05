@@ -10,6 +10,9 @@ import FormExampleChoicePreserveOnSwitch from './components/FormExampleChoicePre
 import FormExampleChoiceRepeatableBranch from './components/FormExampleChoiceRepeatableBranch.vue';
 import FormExamplePackSwitch from './components/FormExamplePackSwitch.vue';
 import FormExampleProjectFields from './components/FormExampleProjectFields.vue';
+import FormExampleReadonlyEditMode from './components/FormExampleReadonlyEditMode.vue';
+import FormExampleReadonlyMixedForm from './components/FormExampleReadonlyMixedForm.vue';
+import FormExampleReadonlyViewMode from './components/FormExampleReadonlyViewMode.vue';
 import FormExampleValidationAsync from './components/FormExampleValidationAsync.vue';
 import FormExampleValidationConfirmPassword from './components/FormExampleValidationConfirmPassword.vue';
 import FormExampleValidationDateRange from './components/FormExampleValidationDateRange.vue';
@@ -44,6 +47,9 @@ export default {
     app.component('FormExampleChoiceRepeatableBranch', FormExampleChoiceRepeatableBranch);
     app.component('FormExamplePackSwitch', FormExamplePackSwitch);
     app.component('FormExampleProjectFields', FormExampleProjectFields);
+    app.component('FormExampleReadonlyViewMode', FormExampleReadonlyViewMode);
+    app.component('FormExampleReadonlyEditMode', FormExampleReadonlyEditMode);
+    app.component('FormExampleReadonlyMixedForm', FormExampleReadonlyMixedForm);
     app.component('FormExampleWizard', FormExampleWizard);
     app.component('FormExampleClientOnboardingPlannerContext', FormExampleClientOnboardingPlannerContext);
     app.component('FormExampleReactiveFieldsContext', FormExampleReactiveFieldsContext);

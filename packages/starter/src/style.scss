@@ -177,7 +177,7 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   box-shadow: var(--sft-card-shadow);
 
   &.is-disabled {
-    opacity: 0.6;
+    opacity: 0.7;
   }
 }
 .sft-section-header {
@@ -237,7 +237,7 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   gap: 8px;
 
   &.is-disabled {
-    opacity: 0.6;
+    opacity: 0.7;
   }
 }
 /* nested group separator: a group field sits below its siblings with a divider above it */
@@ -247,7 +247,7 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   margin-top: 24px;
 
   &.is-disabled {
-    opacity: 0.6;
+    opacity: 0.7;
   }
 
   /* the group header already carries the gap above the body; drop the body's own top margin
@@ -293,6 +293,15 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   display: flex;
   justify-content: space-between;
 }
+/* readonly field label: smaller and subtler than an editable label, so the full-contrast
+   value below it reads as the content (same hierarchy as sft-review-key / sft-review-val).
+   Line-height stays 20px so the label row keeps the same height as an editable field's. */
+.sft-readonly-label {
+  margin: 0;
+  font-size: var(--sft-font-size-sm);
+  line-height: 20px;
+  color: var(--sft-text-subtle);
+}
 .sft-field-desc {
   margin: 0;
   font-size: var(--sft-font-size-md);
@@ -307,6 +316,43 @@ $breakpoint-lg: 1024px; // widest grid utility tier
   > .sft-field-control {
     flex: 1 1 auto;
   }
+}
+
+/* readonly field value: plain, selectable text, never dimmed, in the same field chrome an
+   editable control would sit in. Tokens mirror sft-review-val; the top padding nudges a single
+   line of text to roughly the vertical centre of a 40px input row beside it. */
+.sft-readonly-value {
+  margin: 0;
+  padding: 9px 0 0;
+  font-size: var(--sft-font-size-md);
+  line-height: 20px;
+  color: var(--sft-text-strong);
+  overflow-wrap: anywhere;
+
+  &.is-empty {
+    color: var(--sft-text-subtle);
+  }
+  &.is-multiline {
+    white-space: pre-wrap;
+  }
+  &.is-mono {
+    font-family: var(--sft-font-mono);
+    letter-spacing: 0.08em;
+  }
+}
+/* a readonly value directly in field chrome gets a hairline underneath: a row boundary that
+   helps scanning a stack of label/value pairs without making the value look like an input.
+   Values inside card chrome (repeater rows, switch rows) already have the card's border. */
+.sft-field > .sft-readonly-value {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--sft-card-border);
+}
+/* a readonly array's or repeatable choice's occurrence rows: same repeater card, no add/remove affordance */
+.sft-readonly-items {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  grid-column: 1 / -1;
 }
 
 .sft-tag-optional {
@@ -786,7 +832,7 @@ $breakpoint-lg: 1024px; // widest grid utility tier
     border-color: var(--sft-danger-border);
   }
   &.is-disabled {
-    opacity: 0.6;
+    opacity: 0.7;
   }
 }
 /* Groups the label, description, and error together as one flex item, so the
@@ -1107,7 +1153,7 @@ $breakpoint-lg: 1024px; // widest grid utility tier
 
   &.is-disabled {
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: 0.7;
   }
 
   /* an offset outline instead of a box-shadow ring: arrow keys select the

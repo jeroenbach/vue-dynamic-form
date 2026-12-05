@@ -20,3 +20,8 @@ export function arrayConstructValidationCount(wrapper: ReturnType<typeof mount>,
 export function arrayMetaValid(wrapper: ReturnType<typeof mount>, path: string): boolean | undefined {
   return setupState(wrapper, path)?.arrayField?.meta?.valid;
 }
+
+/** Reads the number of rules currently present in `combinedValidation` for the array at `path`. */
+export function arrayCombinedValidationCount(wrapper: ReturnType<typeof mount>, path: string): number {
+  return setupState(wrapper, path)?.combinedValidation?.length ?? 0;
+}

@@ -69,10 +69,14 @@ describe('enStarterPack', () => {
   it('declares its own BCP 47 locale tag', () => {
     expect(enStarterPack.locale).toBe('en-US');
   });
+
+  it('matches the readonly checkbox boolean-label defaults', () => {
+    expect(enStarterPack.checkbox).toEqual({ trueLabel: 'Yes', falseLabel: 'No' });
+  });
 });
 
 describe('starterLanguagePack type', () => {
-  it('carries the chrome keys this story needs plus a messages and locale field', () => {
+  it('carries the chrome keys the template reads plus a messages and locale field', () => {
     expectTypeOf<StarterLanguagePack['locale']>().toEqualTypeOf<string>();
     expectTypeOf<StarterLanguagePack['messages']>().not.toBeUnknown();
     expectTypeOf<StarterLanguagePack['wizardTexts']>().toMatchTypeOf<{ nextButtonText?: string } | undefined>();

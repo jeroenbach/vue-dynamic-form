@@ -41,6 +41,7 @@ export interface GoldenFieldProperties {
   colStart?: GoldenResponsive<1 | 2 | 3 | 4 | 5 | 6>
   disabled?: boolean
   hide?: boolean
+  readonly?: boolean
   array?: {
     itemName?: string
     itemNamePlural?: string
@@ -86,6 +87,7 @@ export interface GoldenSettingsProperties {
   showValidState?: boolean
   activePack?: StarterLanguagePack | StarterPackLookup
   locale?: string
+  readonly?: boolean
 }
 
 type IsEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;

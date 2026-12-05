@@ -938,4 +938,69 @@ describe('component DynamicFormItem - analytics', () => {
       expect(subtreeValidateCount(wrapper, 'person')).toBe(15);
     });
   });
+
+  describe('skipValidation', () => {
+    it('does not remount the field when computedProps flips skipValidation', async () => {
+      const shouldSkip = ref(false);
+
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'text',
+            type: 'text',
+            minOccurs: 1,
+            computedProps: [(field) => {
+              field.skipValidation = shouldSkip.value;
+            }],
+          }],
+        },
+      });
+      await flushPromises();
+
+      const elementBefore = wrapper.find('input').element;
+      const renderCountBefore = renderCount(wrapper, 'text');
+
+      shouldSkip.value = true;
+      await flushPromises();
+
+      expect(wrapper.find('input').element).toBe(elementBefore);
+      expect(renderCount(wrapper, 'text')).toBeGreaterThanOrEqual(renderCountBefore);
+      expect(renderCount(wrapper, 'text')).toBeLessThanOrEqual(renderCountBefore + 1);
+    });
+
+    it('threads the effect to a descendant leaf two levels down without remounting it, when an ancestor group\'s computedProps flips skipValidation', async () => {
+      const shouldSkip = ref(false);
+
+      const wrapper = mount(TestForm, {
+        attachTo: document.body,
+        props: {
+          metadata: [{
+            name: 'outer',
+            type: 'heading',
+            computedProps: [(field) => {
+              field.skipValidation = shouldSkip.value;
+            }],
+            children: [{
+              name: 'inner',
+              type: 'heading',
+              children: [{ name: 'leaf', type: 'text', minOccurs: 1 }],
+            }],
+          }],
+        },
+      });
+      await flushPromises();
+
+      const elementBefore = wrapper.find('#outer\\.inner\\.leaf').element;
+      const renderCountBefore = renderCount(wrapper, 'outer.inner.leaf');
+
+      shouldSkip.value = true;
+      await flushPromises();
+
+      expect(wrapper.find('#outer\\.inner\\.leaf').element).toBe(elementBefore);
+      expect(renderCount(wrapper, 'outer.inner.leaf')).toBeGreaterThanOrEqual(renderCountBefore);
+      expect(renderCount(wrapper, 'outer.inner.leaf')).toBeLessThanOrEqual(renderCountBefore + 1);
+      expect(combinedValidationRules(wrapper, 'outer.inner.leaf')).toEqual([]);
+    });
+  });
 });

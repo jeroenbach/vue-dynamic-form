@@ -25,12 +25,20 @@ export const numberMetadata = { name: 'age', type: 'number', fieldOptions: { lab
 
 export const dateMetadata = { name: 'birthday', type: 'date', fieldOptions: { label: 'Birthday' } };
 
+export const timeMetadata = { name: 'startTime', type: 'time', fieldOptions: { label: 'Start time' } };
+
+export const datetimeLocalMetadata = { name: 'startAt', type: 'datetime-local', fieldOptions: { label: 'Start at' } };
+
 /** A `decimal` field: displays and parses through the locale-aware number formatter. */
 export const decimalMetadata = { name: 'price', type: 'decimal', fieldOptions: { label: 'Price' }, restriction: { fractionDigits: 2 } };
 
 export const integerMetadata = { name: 'quantity', type: 'decimal', fieldOptions: { label: 'Quantity' }, restriction: { totalDigits: 4 } };
 
 export const emailMetadata = { name: 'email', type: 'email', fieldOptions: { label: 'Email' } };
+
+export const telMetadata = { name: 'phone', type: 'tel', fieldOptions: { label: 'Phone' } };
+
+export const urlMetadata = { name: 'website', type: 'url', fieldOptions: { label: 'Website' } };
 
 export const passwordMetadata = { name: 'password', type: 'password', fieldOptions: { label: 'Password' }, password: { showStrengthBar: true } };
 

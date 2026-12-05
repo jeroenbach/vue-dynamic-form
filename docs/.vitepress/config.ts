@@ -91,6 +91,7 @@ export default defineConfig({
             { text: 'Wizard', link: '/examples/wizard' },
             { text: 'Reactive Fields', link: '/examples/reactive-fields' },
             { text: 'Validation', link: '/examples/validation' },
+            { text: 'Readonly vs Disabled', link: '/examples/readonly-vs-disabled' },
           ],
         },
         {

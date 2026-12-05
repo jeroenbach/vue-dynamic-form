@@ -41,7 +41,10 @@ interface ChildValue {
 // #endregion
 
 // #region Props, Emits and inject
-const { fieldMetadata, pathOverride, minOccursOverride, maxOccursOverride } = defineProps<Props>();
+// skipValidationOverride defaults to undefined explicitly: Vue casts an absent optional boolean
+// prop to `false` unless it has an explicit default, which would collapse the undefined/false
+// distinction this cascade depends on ("inherit" vs "opt out").
+const { fieldMetadata, pathOverride, minOccursOverride, maxOccursOverride, skipValidationOverride = undefined } = defineProps<Props>();
 const emits = defineEmits<Emit>();
 const settings = inject<ComputedRef<DynamicFormSettings>>(dynamicFormSettingsKey);
 // #endregion
@@ -137,6 +140,19 @@ const maxOccurs = computed(() =>
 
 const disabled = computed(() => maxOccurs.value === 0);
 const required = computed(() => minOccurs.value >= 1 && !disabled.value);
+
+// Same nearest-explicit-value cascade as DynamicFormItem.vue: this choice's own explicit value
+// wins, else the threaded ancestor override, else the form-wide default. `field` here is the
+// owning DynamicFormItem's own computedField, so a computedProps-driven value is observed too.
+const effectiveSkipValidation = computed(() =>
+  field.value?.skipValidation ?? skipValidationOverride ?? settings?.value?.skipValidation ?? false,
+);
+
+// Threaded to every branch/occurrence, mirroring skipValidationOverrideForDescendants in
+// DynamicFormItem.vue.
+const _skipValidationOverride = computed(() =>
+  field.value?.skipValidation ?? skipValidationOverride,
+);
 
 // Propagate optional/disabled state to children.
 const _minOccursOverride = computed(() =>
@@ -419,6 +435,12 @@ const maxOccursTotalBreach = computed(() =>
 // --- Vee-Validate field context ---
 
 const combinedValidation = computed(() => {
+  // "Not validated, period": suppresses the hosting field's own restriction/validation, the
+  // choice-level occurrence rules, and (via the threaded override below) every branch's own
+  // restriction/validation rules too.
+  if (effectiveSkipValidation.value)
+    return undefined;
+
   const _messages = settings?.value?.messages;
 
   // The hosting field's own restriction/validation rules, declared directly on the branch and
@@ -1010,6 +1032,7 @@ if (import.meta.env.DEV) {
       :slotProps
       :minOccursOverride="_minOccursOverride"
       :maxOccursOverride="singleChildMaxOccursOverride"
+      :skipValidationOverride="_skipValidationOverride"
       partOfChoiceField
 
       @update:modelValue="updateChildValue($event, 0, singleChild!.maxOccurs, true)"
@@ -1027,6 +1050,7 @@ if (import.meta.env.DEV) {
         :slotProps
         :minOccursOverride="_minOccursOverride"
         :maxOccursOverride="branchMaxOccursOverride(occurrence.branchKey)"
+        :skipValidationOverride="_skipValidationOverride"
         :isArrayOverride="childrenAreArrays"
         partOfChoiceField
 
@@ -1052,6 +1076,7 @@ if (import.meta.env.DEV) {
         :template
         :slotProps
         :maxOccursOverride="1"
+        :skipValidationOverride="_skipValidationOverride"
         isArrayOverride="single"
         partOfArrayField
         partOfChoiceField
@@ -1077,6 +1102,7 @@ if (import.meta.env.DEV) {
         :slotProps
         :minOccursOverride="occurrences[index]?.overrideChildMinOccurrences"
         :maxOccursOverride="occurrences[index]?.overrideChildMaxOccurrences"
+        :skipValidationOverride="_skipValidationOverride"
         :isArrayOverride="childrenAreArrays"
         partOfChoiceField
 

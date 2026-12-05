@@ -82,4 +82,34 @@ describe('component StarterFormTemplate - disabled state', () => {
 
     expect(wrapper.find('.sft-section').classes()).toContain('is-disabled');
   });
+
+  it('keeps the optional/required tag visible under plain disabled, unlike readonly', async () => {
+    const { wrapper } = await mountInForm({ metadata: { ...textMetadata, disabled: true, minOccurs: 0 } });
+
+    expect(wrapper.find('.sft-tag-optional').exists()).toBe(true);
+  });
+
+  it('cascades a disabled group to every descendant control, not just the wrapper', async () => {
+    const { wrapper } = await mountInForm({
+      metadata: { ...groupMetadata, disabled: true },
+      initialValues: { address: { street: 'Main St', city: 'Amsterdam' } },
+    });
+
+    const inputs = wrapper.findAll('input.sft-input');
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs)
+      expect(input.attributes('disabled')).toBeDefined();
+  });
+
+  it('cascades a disabled inline array to every item control, not just the wrapper', async () => {
+    const { wrapper } = await mountInForm({
+      metadata: { ...inlineArrayMetadata, disabled: true },
+      initialValues: { tags: ['a', 'b'] },
+    });
+
+    const inputs = wrapper.findAll('input.sft-input');
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs)
+      expect(input.attributes('disabled')).toBeDefined();
+  });
 });

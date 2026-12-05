@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { MaybeRefOrGetter } from 'vue';
 import type { GridColumnCount, Responsive } from '@/metadata';
+import type { ReadonlyDisplayValue } from '@/readonlyDisplay';
 import AppButton from '@/AppButton.vue';
 import ErrorMessage from '@/ErrorMessage.vue';
 import { gridItemClasses } from '@/gridClasses';
@@ -30,6 +31,13 @@ export interface Props {
   colSpan?: Responsive<GridColumnCount | 'full'>
   /** Parent-grid column line this field starts on; the `colStart` field property. */
   colStart?: Responsive<GridColumnCount>
+  /**
+   * Renders the display value as plain text instead of the slotted control. There is no
+   * control left for a `<label for>` to point at, so the label becomes a plain `<span id>`
+   * and the value is associated with it through `aria-labelledby` instead.
+   */
+  readonly?: boolean
+  readonlyValue?: ReadonlyDisplayValue
 }
 const { removeButtonText = 'Remove' } = defineProps<Props>();
 defineEmits<{
@@ -43,8 +51,14 @@ defineEmits<{
     class="sft-field"
     :class="[{ 'is-disabled': disabled }, gridItemClasses(colSpan, colStart)]"
   >
+    <span
+      v-if="readonly"
+      :id="inputId ? `${inputId}-label` : undefined"
+      class="sft-field-label sft-readonly-label"
+    >{{ label }}</span>
     <component
       :is="groupLabel ? 'span' : 'label'"
+      v-else
       :id="inputId ? `${inputId}-label` : undefined"
       class="sft-field-label"
       :for="groupLabel ? undefined : inputId"
@@ -55,6 +69,14 @@ defineEmits<{
     <div v-if="dependentOnMessage" class="sft-dependent">
       {{ dependentOnMessage }}
     </div>
+    <p
+      v-else-if="readonly"
+      class="sft-readonly-value"
+      :class="{ 'is-empty': readonlyValue?.isEmpty, 'is-multiline': readonlyValue?.isMultiline, 'is-mono': readonlyValue?.isMono }"
+      :aria-labelledby="inputId ? `${inputId}-label` : undefined"
+    >
+      {{ readonlyValue?.text }}
+    </p>
     <div v-else class="sft-field-control-row">
       <div class="sft-field-control">
         <slot />

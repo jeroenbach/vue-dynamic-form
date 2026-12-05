@@ -28,7 +28,7 @@ describe('component StarterFormTemplate - live pack switch', () => {
 
   it('bumps a sibling field no more than any other settings change already does, i.e. resolvePackText adds no extra render pass of its own', async () => {
     // `DynamicForm`'s settings is a `computed` that rebuilds a fresh object on every change
-    // (pre-existing, unrelated to this story), so any field reading `s.settings` at all already
+    // (pre-existing, unrelated to this change), so any field reading `s.settings` at all already
     // re-renders once when any setting changes, switching the pack included. The guard here is
     // that switching the pack costs exactly that one pass, not an extra one from `resolvePackText`
     // itself, which would show up as a bigger bump than an unrelated setting causes.

@@ -60,6 +60,18 @@ Type: `boolean`
 
 Disables the field (and the chrome shows it as such). Combined with the engine's own `disabled` slot prop; either one disables.
 
+Resolves through the nearest-explicit-value cascade: a field's own explicit value wins; otherwise the nearest ancestor (a group, array, or choice node) with an explicit value wins and applies to every descendant; otherwise the field is enabled. An explicit `false` on a descendant always opts it back out, even under an ancestor's `true`. Setting `disabled: true` on a group, array, or choice node now disables every descendant control too, not only the container's own wrapper.
+
+### `readonly`
+
+Type: `boolean`
+
+Renders the field's value as plain, selectable text in the existing field chrome instead of an editable control: a view page, or a single locked field inside an otherwise-editable form. Readonly content stays fully legible and is still part of the submitted form value, unlike `disabled`, which greys the control out and makes it unavailable.
+
+Resolves through the same nearest-explicit-value cascade as `disabled`: a field's own value wins, else the nearest ancestor's explicit value, else the form-wide [`readonly` setting](/reference/starter-settings-theming#readonly), else editable. A field that is both `readonly` and `disabled` renders readonly (readonly wins visually); pair it with the core [`skipValidation`](/reference/field-metadata#skipvalidation) property so a readonly field that still carries validation does not block submit on a rule the user can no longer see or fix.
+
+Every built-in type shows its display value, never its raw stored key: the matched option label for `select`/`radio`/a choice branch, a locale-formatted value for `date`/`time`/`datetime-local` (via [`formatLocaleDate`](/guide/starter-template#locale-aware-date-display) under the active pack's locale, falling back to the raw stored string when a value does not parse), a locale-grouped number for `decimal` (via the same locale-aware number formatting the editable control uses, falling back to the raw stored string when the value is not a canonical number), a Yes/No-style label for `checkbox` (sourced from the active pack's `checkbox.trueLabel`/`checkbox.falseLabel`, falling back to the built-in English "Yes"/"No"), the filename for `file`, a fixed-length masked run for `password` (never the real length), and the raw stored string for every other type. An empty value shows `—`. The required/optional indicator and editing-only helpers (`placeholder`, `suffix`) are hidden; the field's own `description` stays visible. A readonly array or repeatable choice shows each occurrence with no add/remove affordance; an empty collection shows `—` instead of the empty-state card. A readonly single choice shows the selected branch's label in place of the picker cards.
+
 ### `hide`
 
 Type: `boolean`

@@ -39,6 +39,10 @@ export const nlStarterPack = {
     hideAriaLabel: 'Wachtwoord verbergen',
     strengthLabels: { weak: 'Zwak', fair: 'Redelijk', good: 'Goed', strong: 'Sterk' },
   },
+  checkbox: {
+    trueLabel: 'Ja',
+    falseLabel: 'Nee',
+  },
   select: {
     placeholder: 'Selecteer een optie',
   },

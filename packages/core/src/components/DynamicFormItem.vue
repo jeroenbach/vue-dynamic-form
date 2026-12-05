@@ -45,6 +45,10 @@ const {
   isArrayOverride,
   minOccursOverride,
   maxOccursOverride,
+  // Vue casts an absent optional boolean prop to `false` unless it has an explicit default, which
+  // would collapse the undefined/false distinction this cascade depends on ("inherit" vs "opt
+  // out"). Defaulting to undefined here keeps the prop genuinely tri-state.
+  skipValidationOverride = undefined,
   partOfArrayField,
   partOfAttributeField,
   attributeOwnerHasValue,
@@ -268,6 +272,25 @@ const computedField = computed(() => {
   return _internalMetadata;
 });
 
+// --- skipValidation cascade ---
+
+// Nearest-explicit-value cascade: this field's own explicit value wins, else the nearest
+// ancestor's threaded override, else the form-wide default, else validation runs. Read off
+// computedField so a computedProps-driven value participates reactively.
+const effectiveSkipValidation = computed(() =>
+  computedField.value?.skipValidation
+  ?? skipValidationOverride
+  ?? settings?.value?.skipValidation
+  ?? false,
+);
+
+// Threaded onward to descendants: only an explicit value (this field's own, or the one already
+// threaded in), never the form-wide setting. That is what lets a descendant's explicit `false`
+// still beat a form-wide `true` (each node reads the setting itself via inject).
+const skipValidationOverrideForDescendants = computed(() =>
+  computedField.value?.skipValidation ?? skipValidationOverride,
+);
+
 // --- Occurrence limits ---
 
 // minOccurs determines how many times this field must appear at minimum.
@@ -360,6 +383,7 @@ let _previousRestriction: NonNullable<FieldMetadata['restriction']> = {};
 let _previousValidation: FieldMetadata['validation'];
 let _previousRequired = false;
 let _previousMessages: DynamicFormSettings['messages'];
+let _previousSkipValidation = false;
 
 // Build the validation array reactively so it stays in sync with field metadata and settings.
 // watchEffect (rather than computed) is used here to avoid the circular dependency described
@@ -374,6 +398,7 @@ watchEffect(() => {
   const _validation = computedField.value.validation;
   const _required = required.value;
   const _messages = settings?.value?.messages;
+  const _skipValidation = effectiveSkipValidation.value;
 
   // Compared by content (deepEqual) rather than by reference: computedProps functions commonly
   // rebuild restriction/validation on every run even when nothing actually changed, and only a
@@ -385,6 +410,7 @@ watchEffect(() => {
     && deepEqual(_validation, _previousValidation)
     && _required === _previousRequired
     && _messages === _previousMessages
+    && _skipValidation === _previousSkipValidation
   ) {
     return;
   }
@@ -397,8 +423,16 @@ watchEffect(() => {
   _previousValidation = deepCloneValue(_validation);
   _previousRequired = _required;
   _previousMessages = _messages;
+  _previousSkipValidation = _skipValidation;
 
   _analytics_constructValidationCount++;
+
+  // When validation is effectively skipped, this field is "not validated, period": no
+  // restriction/custom rules, and no required check either, regardless of minOccurs.
+  if (_skipValidation) {
+    combinedValidation.value = [];
+    return;
+  }
 
   const _validations = buildRestrictionValidations(_restriction, _validation, _messages);
 
@@ -619,6 +653,7 @@ function updateArrayValue(_value: unknown) {
             :slotProps
             :minOccursOverride="_minOccursOverride"
             :maxOccursOverride="_maxOccursOverride"
+            :skipValidationOverride="skipValidationOverrideForDescendants"
 
             @update:modelValue="notifyValueUpdate"
             @update:computedField="onChildComputedFieldUpdate"
@@ -654,6 +689,7 @@ function updateArrayValue(_value: unknown) {
             :slotProps
             :minOccursOverride="_minOccursOverride"
             :maxOccursOverride="_maxOccursOverride"
+            :skipValidationOverride="skipValidationOverrideForDescendants"
             :partOfAttributeField="true"
             :attributeOwnerHasValue="() => checkTreeHasValue(value)"
 

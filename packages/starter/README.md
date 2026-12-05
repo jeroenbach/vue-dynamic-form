@@ -133,6 +133,34 @@ import { MyIcon } from './MyIcon.vue';
 
 Every control this template renders meets WCAG 2.2 AA for keyboard and screen-reader use, by default, with no setting to turn it off: label/description/error association on every control, error and password-strength announcements, full keyboard operability (including the password reveal toggle and an ARIA APG roving-tabindex pattern on choice cards), and automatic focus management on wizard navigation and validation failure. For a non-wizard form, call the exported `focusFirstInvalid(containerEl)` helper from your own `onInvalidSubmit` so a failed submit still takes the user to the first invalid field. See the [full guide section](https://vue-dynamic-form.bach.software/guide/starter-template#accessibility) for details and a wiring example.
 
+## Readonly vs disabled
+
+Two states for content the user cannot edit, each with different behaviour:
+
+- **`readonly`** (`StarterFieldProperties.readonly`, or the form-wide `readonly` setting) renders the field's value as plain, selectable text instead of a control. It stays fully legible, correctly announced to screen readers, and part of the submitted form value.
+- **`disabled`** (unchanged) greys the control out and makes it non-interactive.
+
+Both resolve through the same nearest-explicit-value cascade: a field's own explicit value wins, otherwise the nearest ancestor (a group, array, or choice node) with an explicit value, otherwise the form-wide `readonly` setting (`disabled` has no form-level setting), otherwise the field renders editable and enabled. A field that is both `readonly` and `disabled` renders readonly.
+
+Every built-in type shows its display value when readonly, never its raw stored key: the matched option label for `select`/`radio`, a Yes/No label for `checkbox`, the filename for `file`, a fixed-length mask for `password` (never the real length), and the raw stored string for every other type, including `date`/`time`/`datetime-local` (not yet locale-formatted). An empty value shows `—`.
+
+Readonly and disabled are presentation only: by themselves, neither one stops a field's validation. Pair the starter's `readonly` with the core's `skipValidation` for a whole-form "view mode" page that stays submittable no matter what any field contains:
+
+```ts
+import { DynamicForm } from '@bach.software/vue-dynamic-form';
+import { StarterFormTemplate } from '@bach.software/vue-dynamic-form-starter';
+
+const settings = { readonly: true, skipValidation: true };
+```
+
+```vue-html
+<DynamicForm :metadata="metadata" :template="StarterFormTemplate" :settings="settings" />
+```
+
+The same pairing works on one field or one section: set `readonly` and `skipValidation` together wherever you lock part of the form, so a hidden required rule never silently blocks submit. In development, the starter warns once per field (`console.warn`) if it is readonly, still carries a rule that could fail, and its _effective_ `skipValidation` (resolved through the same cascade as `readonly`) is not `true`.
+
+See the [Readonly vs disabled guide](https://vue-dynamic-form.bach.software/guide/starter-template#readonly-vs-disabled) for the full behaviour, including the password mask and the dev-warning guardrail, and the [live example](https://vue-dynamic-form.bach.software/examples/readonly-vs-disabled).
+
 ## Customization guidance
 
 - **Retheme with CSS variables.** Colour, corner radius, and typography are all `--sft-*` custom properties declared on `:root` (and re-declared under `:root.dark` where the dark skin genuinely differs). Override the variables in your own CSS to retheme the whole template without touching a single `sft-` rule.

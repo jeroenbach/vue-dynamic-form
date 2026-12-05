@@ -44,7 +44,7 @@ Anything you add through the wrapper (or place next to the form, like the standa
 - `resolvePackText(explicit, activePack, key, fallback?, params?)`: the resolver the template itself uses. Your explicit value wins, then the pack's value for `key` (any dot-path string, including keys you invent for your own components), then your fallback.
 - `interpolatePackText(text, params)`: fills `{token}` placeholders; a token without a value stays visible instead of disappearing.
 - `resolvePackLocale(settings)`: the locale policy (`locale` setting, else the pack's own `locale`, else `en-US`), so your code and the template always agree.
-- `formatLocaleDate(value, locale, options?)`: read-only display of a stored `YYYY-MM-DD` date under that locale.
+- `formatLocaleDate(value, locale, options?)`: read-only display of a stored `YYYY-MM-DD` (`date`), `HH:mm`/`HH:mm:ss` (`time`), or `YYYY-MM-DDTHH:mm`/`YYYY-MM-DDTHH:mm:ss` (`datetime-local`) value under that locale.
 
 ## Notes
 

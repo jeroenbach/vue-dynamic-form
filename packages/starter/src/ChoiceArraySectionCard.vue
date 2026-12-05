@@ -30,6 +30,8 @@ export interface Props extends /* @vue-ignore */ SectionCardProps {
   addButtonText?: string
   /** Helper text next to a disabled add button; `{option}` is replaced by the branch title. */
   limitReachedText?: string
+  /** Hides the per-branch add bar and wraps occurrences in `.sft-readonly-items`. */
+  readonly?: boolean
 }
 
 const {
@@ -68,7 +70,7 @@ function optionText(template: string, option: ChoiceOption): string {
       aria-describedby, rather than only a title tooltip (not reliably announced by screen
       readers, nor reachable by keyboard).
     -->
-    <div v-if="options?.length" class="sft-choice-addbar">
+    <div v-if="options?.length && !readonly" class="sft-choice-addbar">
       <div v-for="option in options" :key="option.value" class="sft-choice-addbar-item">
         <AppButton
           :disabled="!canAdd(option.value)"
@@ -89,6 +91,12 @@ function optionText(template: string, option: ChoiceOption): string {
       </div>
     </div>
 
-    <slot />
+    <p v-if="readonly && !usedChoiceOccurrences" class="sft-readonly-value is-empty sft-span-full">
+      —
+    </p>
+    <div v-else-if="readonly" class="sft-readonly-items sft-span-full">
+      <slot />
+    </div>
+    <slot v-else />
   </SectionCard>
 </template>

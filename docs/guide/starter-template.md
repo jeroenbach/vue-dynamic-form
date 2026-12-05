@@ -111,6 +111,83 @@ const onSubmit = handleSubmit(
 
 `focusFirstInvalid` is a no-op when there is nothing invalid inside the container, so it is safe to call unconditionally from the invalid-submit callback.
 
+## Readonly vs disabled
+
+Two states can look similar at a glance (a greyed label, no editable box) but mean different things, and the starter keeps them genuinely separate:
+
+- **Readonly** is for content the reader needs to read and copy: a submitted record, a value the system assigned, a field locked by their role. It stays fully legible, selectable, correctly announced to screen readers, and its value is still part of the submitted form data.
+- **Disabled** is for a control that is temporarily unavailable: blocked by a dependency, a permission, or a status. It is greyed out, not focusable, not interactive.
+
+Set [`readonly`](/reference/starter-field-properties#readonly) on a field, or turn it on for the whole form with the [`readonly` setting](/reference/starter-settings-theming#readonly); set [`disabled`](/reference/starter-field-properties#disabled) the same way at field or ancestor level (there is no form-level `disabled` setting). A field can be `readonly`, `disabled`, both, or neither.
+
+### The cascade
+
+Both `readonly` and `disabled` resolve the same way, walked from the field upward:
+
+1. The field's own explicit `true`/`false` wins.
+2. Otherwise, the nearest ancestor (a group, array, or choice node) with an explicit value wins, and that value applies to every descendant below it.
+3. Otherwise, the form-level `readonly` setting applies (`disabled` has no form-level setting).
+4. Otherwise, the field renders editable and enabled.
+
+`undefined` always means "inherit", never "off". This is what lets one `readonly: true` on a section lock every field inside it, while a descendant can still set its own `readonly: false` to opt itself back out, even out of whole-form view mode:
+
+```ts
+const metadata: StarterMetadata[] = [
+  {
+    name: 'employmentDetails',
+    type: 'heading',
+    readonly: true, // locks every field below...
+    children: [
+      { name: 'startDate', type: 'date', fieldOptions: { label: 'Start date' } },
+      { name: 'notes', fieldOptions: { label: 'Notes' }, readonly: false }, // ...except this one
+    ],
+  },
+];
+```
+
+### readonly + disabled: readonly wins
+
+A field that is both `readonly` and `disabled` renders readonly: it stays legible and selectable rather than greyed out. Whatever `skipValidation` resolves to on that field still governs whether its rules actually run, independently of that visual choice.
+
+### Pair it with skipValidation (the whole-form view recipe)
+
+Readonly and disabled are purely presentation: by themselves, neither stops the engine from validating a field. A readonly required field that is empty, or a disabled field a restriction rejects, still blocks submit on a rule the reader cannot see or fix.
+
+Pair the starter's `readonly` with the core's [`skipValidation`](/reference/field-metadata#skipvalidation):
+
+```ts
+const settings: StarterDynamicFormSettings = {
+  readonly: true,
+  skipValidation: true,
+};
+```
+
+```vue-html
+<DynamicForm :metadata :template="StarterFormTemplate" :settings />
+```
+
+This is the recipe for a whole-form "view mode" page: every field renders as plain, selectable text, and nothing on the page can fail validation, so the page stays submittable (for example, to move on to the next step of a flow) without touching every field individually. The same pairing works at field or section level too: set both `readonly` and `skipValidation` on one field, or on a group/array/choice node, to lock just that part of the form.
+
+### The misconfiguration guardrail
+
+Because readonly and `skipValidation` are two independent flags, it is possible to leave a field readonly while it still carries validation. In development, the starter warns once per field (`console.warn`, dev builds only) when a field is `readonly`, still has a rule that could fail (`minOccurs >= 1`, a `restriction`, or a `validation` function), and its _effective_ `skipValidation` is not `true`. "Effective" matters here: the check resolves `skipValidation` through the same field → nearest-ancestor → form-level cascade that `readonly` itself uses, not just the field's own property. Checking only the field's own property would misfire on the view-mode recipe above (where the flag is set once, at the form level) and on a section that inherits `skipValidation` from an ancestor rather than carrying it itself.
+
+### Password readonly
+
+A readonly `password` field never prints the stored value, even though readonly content is otherwise meant to be read and copied. It shows a fixed-length run of mask characters instead, so the field keeps its security purpose: the mask length never reveals how long the real password is.
+
+### Dates, times, and date-times: locale-formatted
+
+Readonly `date`, `time`, and `datetime-local` fields show their value through [`formatLocaleDate`](#locale-aware-date-display) under the active pack's locale, instead of the raw stored string: `2026-03-02` reads as "March 2, 2026" under `en-US` or "2 maart 2026" under `nl-NL`, and a `datetime-local`/`time` value keeps its exact stored wall-clock time regardless of the server or browser's own timezone. A value that does not parse (an empty string aside, which still shows the usual placeholder) falls back to printing the raw stored string rather than throwing or showing nothing.
+
+### Containers: groups, arrays, and choices
+
+Readonly containers keep their chrome (heading, divider, count) and drop every add/remove affordance: an array shows each existing occurrence as a read-only row with no Add/Remove button; a single choice shows the selected branch's label in place of the picker cards; a repeatable choice shows each active occurrence the same way arrays do. See [Starter Field Properties → readonly](/reference/starter-field-properties#readonly) for the exact per-type display values.
+
+### See it live
+
+The [Readonly vs Disabled](/examples/readonly-vs-disabled) example shows a whole-form view page, the same record fully editable for contrast, and a mixed edit form with editable, readonly, and disabled fields side by side.
+
 ## Make it yours
 
 Three layers of customisation, each documented in the reference:
@@ -134,7 +211,7 @@ Three layers of customisation, each documented in the reference:
 
 ## Translating the chrome (language packs)
 
-Every piece of chrome the template renders (wizard buttons and progress text, array add/remove labels, the choice picker's add/limit text, the password toggle's aria labels, the select fallback placeholder, the file-upload button and empty-state texts, the optional tag) is written in English out of the box. A language pack translates all of it with one setting.
+Every piece of chrome the template renders (wizard buttons and progress text, array add/remove labels, the choice picker's add/limit text, the password toggle's aria labels, the select fallback placeholder, the file-upload button and empty-state texts, the optional tag, and the readonly checkbox's Yes/No labels) is written in English out of the box. A language pack translates all of it with one setting.
 
 A pack covers the template's chrome and nothing else. Your own content (field labels, descriptions, option names) stays exactly as you write it; the [Language Packs example](/examples/language-packs) shows how to translate that side too.
 
@@ -234,7 +311,7 @@ The `date` field type already renders through the same native `<input type="date
 
 - **The stored value is always canonical.** A native date input's value is `YYYY-MM-DD` (ISO 8601), whatever locale the browser is set to.
 - **The editing display follows the browser/OS locale, not the pack.** The native control chooses its own on-screen date format from the user's own browser or operating system; a page cannot override it with the pack's locale tag. This is a limitation of the native control the template builds on, not a setting to flip.
-- **Read-only display follows the pack.** The exported `formatLocaleDate(value, locale, options?)` util formats a stored `YYYY-MM-DD` value under a given locale (`Intl.DateTimeFormat` under the hood, anchored to UTC so the result never shifts by a day depending on the server or browser's own timezone). Use it anywhere you render a stored date as plain text outside an editing control; the review step of the [Language Packs example](/examples/language-packs#how-it-works) is a worked usage.
+- **Read-only display follows the pack.** The exported `formatLocaleDate(value, locale, options?)` util formats a stored `YYYY-MM-DD` (`date`), `HH:mm`/`HH:mm:ss` (`time`), or `YYYY-MM-DDTHH:mm`/`YYYY-MM-DDTHH:mm:ss` (`datetime-local`) value under a given locale (`Intl.DateTimeFormat` under the hood, built from the value's explicit year/month/day/hour/minute/second parts and anchored to UTC, so the result never shifts by a day or an hour depending on the server or browser's own timezone). A value that does not match any of the three shapes is returned unchanged. Use it anywhere you render a stored value as plain text outside an editing control; the review step of the [Language Packs example](/examples/language-packs#how-it-works) is a worked usage, and the starter's own readonly `date`/`time`/`datetime-local` rendering calls it directly.
 
 A `date` field also accepts an optional `date?: { min?, max? }` group property, forwarded as native `min`/`max` attributes, the same way `number?.min`/`max` already works. Keep in mind: **`xsd_minInclusive`/`xsd_maxInclusive` do not work on a `date` field.** Both rules coerce the value with `Number(...)`, which is always `NaN` for a date string, so a filled `date` field would permanently fail either restriction. Use the native `date?.min`/`max` bound instead for a real constraint; a violation there surfaces through the browser's own validity message, not a pack-translated one.
 
@@ -245,3 +322,4 @@ A `date` field also accepts an optional `date?: { min?, max? }` group property, 
 - [Build a Template](/guide/building-templates): writing a template from scratch instead
 - [Wizard](/examples/wizard#focus-management): the full focus-management sequence for wizard navigation
 - [Language Packs](/examples/language-packs): the live pack-switching demo and the complete Dutch worked example
+- [Readonly vs Disabled](/examples/readonly-vs-disabled): view mode, edit mode, and a mixed editable/readonly/disabled form

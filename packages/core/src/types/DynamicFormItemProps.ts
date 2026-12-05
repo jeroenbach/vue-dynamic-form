@@ -44,6 +44,15 @@ export interface DynamicFormItemProps<
    */
   maxOccursOverride?: number
   /**
+   * Runtime, engine-internal threading of the nearest ancestor's explicit `skipValidation` value,
+   * mirroring `minOccursOverride`/`maxOccursOverride`. Not something a consumer sets directly: it
+   * is re-derived per node from `computedField.skipValidation ?? skipValidationOverride` and
+   * passed down to children/items/branches, so an ancestor's `skipValidation` (including one set
+   * reactively via `computedProps`) cascades to every descendant that has no closer explicit
+   * value of its own.
+   */
+  skipValidationOverride?: boolean
+  /**
    * In case this field is part of a array field, it needs to co-operate with that array field and
    * mark all children optional if no value has been filled in.
    */

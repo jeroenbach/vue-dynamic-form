@@ -151,6 +151,16 @@ When `true`, a field that already has an error validates live on every value cha
 { validateWhenInError: true; }
 ```
 
+#### `skipValidation`
+
+Type: `boolean` | Default: `false`
+
+Form-wide default for [`FieldMetadata.skipValidation`](/reference/field-metadata#skipvalidation). Applies to every field that has no explicit `skipValidation` of its own and no ancestor with an explicit value, the last step of the cascade described there. Set this alongside a whole-form "view mode" (every field rendered read-only in your template) so the form stays submittable without a locked field's own validation blocking it.
+
+```ts
+{ skipValidation: true; }
+```
+
 ### Message Overrides
 
 #### `messages`

@@ -75,3 +75,36 @@ describe('component StarterFormTemplate - checkbox via the checkbox/checkbox-inp
     expect(values().subscribe).toBeUndefined();
   });
 });
+
+describe('component StarterFormTemplate - readonly checkbox labels through the active pack', () => {
+  it('shows the pack\'s boolean labels when a pack sets them', async () => {
+    const { wrapper } = await mountInForm({
+      metadata: { ...checkboxMetadata, readonly: true },
+      initialValues: { subscribe: true },
+      settings: { activePack: { locale: 'en-US', checkbox: { trueLabel: 'Oui', falseLabel: 'Non' } } },
+    });
+
+    expect(wrapper.find('.sft-readonly-value').text()).toBe('Oui');
+  });
+
+  it('falls back to the built-in English labels when the active pack leaves the checkbox keys unset', async () => {
+    const { wrapper } = await mountInForm({
+      metadata: { ...checkboxMetadata, readonly: true },
+      initialValues: { subscribe: false },
+      settings: { activePack: { locale: 'en-US' } },
+    });
+
+    expect(wrapper.find('.sft-readonly-value').text()).toBe('No');
+  });
+
+  it('resolves the boolean labels through a lookup-function pack too', async () => {
+    const lookup = (key: string) => (key === 'checkbox.trueLabel' ? 'Oui' : key === 'checkbox.falseLabel' ? 'Non' : undefined);
+    const { wrapper } = await mountInForm({
+      metadata: { ...checkboxMetadata, readonly: true },
+      initialValues: { subscribe: true },
+      settings: { activePack: lookup },
+    });
+
+    expect(wrapper.find('.sft-readonly-value').text()).toBe('Oui');
+  });
+});

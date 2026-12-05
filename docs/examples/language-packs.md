@@ -10,6 +10,7 @@ Translate every piece of chrome the starter template owns with one setting, and 
 - Your own content (field labels, descriptions, step names) translated by the example itself: labels as refs, the other texts via `computedProps`, so a switch changes everything in place without rebuilding the form
 - Locale-aware number formatting live: the price-per-ticket field (a `decimal` field with `fractionDigits: 2` and an `EUR` suffix) shows grouped, locale-decimal digits (`1,234.56` for English, `1.234,56` for Dutch) while blurred, and the plain locale-decimal form while focused
 - A locale-aware, read-only date display on the review step via the exported `formatLocaleDate`
+- A readonly checkbox ("Terms accepted at signup"): its Yes/No-style label is sourced from the active pack's `checkbox.trueLabel`/`checkbox.falseLabel` and switches live along with everything else
 
 ## Example
 
