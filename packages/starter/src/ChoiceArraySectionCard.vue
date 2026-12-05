@@ -13,7 +13,9 @@ import StarterIcon from '@/StarterIcon.vue';
  * `ChoiceSectionCard` (click-to-select cards for `maxOccurs: 1` choices).
  */
 export interface Props extends /* @vue-ignore */ SectionCardProps {
+  /** The branches the user can add, one Add button each. */
   options?: ChoiceOption[]
+  /** Value of the `data-testid` attribute, for finding the card in tests. */
   dataTestid?: string
   /** Adds one occurrence of a branch. */
   addChoiceOccurrence?: (branchKey: string) => void

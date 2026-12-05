@@ -16,11 +16,17 @@ import { useValidatePartialForm } from '@/core/useValidatePartialForm';
 
 /** Options forwarded directly to vee-validate's `useForm()`. */
 export interface FormOptions<TValues extends GenericObject> {
+  /** The values the form starts with, e.g. previously saved data you want to edit. */
   initialValues?: VeeFormOptions<TValues>['initialValues']
+  /** Error messages to show right away, keyed by field path (e.g. errors returned by a server). */
   initialErrors?: FlattenAndSetPathsType<TValues, string | undefined>
+  /** Which fields start as "touched" (treated as if the user already interacted with them), keyed by field path. */
   initialTouched?: FlattenAndSetPathsType<TValues, boolean>
+  /** Validate the whole form immediately when it appears, instead of waiting for user input. */
   validateOnMount?: boolean
+  /** Keep a field's value in the form values when its input disappears from the page. By default the value is removed. */
   keepValuesOnUnmount?: MaybeRef<boolean>
+  /** A name for this form, useful when multiple forms exist in the same component tree. */
   name?: string
 }
 

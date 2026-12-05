@@ -5,6 +5,7 @@ import type { InternalFieldMetadata } from '@/types/InternalFieldMetadata';
 export interface DynamicFormItemProps<
   InternalMetadata extends InternalFieldMetadata<FieldMetadata>,
 > {
+  /** The template component that renders the field (your `DynamicFormTemplate`-based component). */
   template: DefineComponent<
     object,
     object,
@@ -13,6 +14,7 @@ export interface DynamicFormItemProps<
       attributes?: ((props: object) => any)
     }
   >
+  /** The metadata of the field this item renders. */
   fieldMetadata: InternalMetadata
   /**
    * In case a parent can occur multiple times, its path will have an index in it.
@@ -97,13 +99,15 @@ export interface DynamicFormItemProps<
    */
   insertionOrder?: number
 
-  /**
-   * In case this item is part of a field array, we need some extra info
-   */
+  /** In case this item is part of a field array: its position within that array. */
   index?: number
+  /** In case this item is part of a field array: whether another item may be added (false once `maxOccurs` is reached). */
   canAddItems?: boolean
+  /** In case this item is part of a field array: whether an item may be removed (false once only `minOccurs` items are left). */
   canRemoveItems?: boolean
+  /** In case this item is part of a field array: adds a new item to that array. */
   addItem?: () => void
+  /** In case this item is part of a field array: removes this item (or the item at the given index) from that array. */
   removeItem?: (index?: number) => void
 
   /**

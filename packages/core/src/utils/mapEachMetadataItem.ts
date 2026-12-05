@@ -11,20 +11,19 @@ import type { FieldMetadata } from '@/types/FieldMetadata';
  * affect the original metadata. `children` and `choice` on the returned node are replaced with
  * the recursively-mapped results after the callback runs.
  */
-export function mapEachMetadataItem<
-  ExtendedFieldTypes extends string = string,
-  ExtendedProperties extends object = object,
->(
-  metadata: FieldMetadata<ExtendedFieldTypes, ExtendedProperties>[],
-  callbackFunc: (item: FieldMetadata<ExtendedFieldTypes, ExtendedProperties>) => FieldMetadata<ExtendedFieldTypes, ExtendedProperties>,
-): FieldMetadata<ExtendedFieldTypes, ExtendedProperties>[];
-export function mapEachMetadataItem<
-  ExtendedFieldTypes extends string = string,
-  ExtendedProperties extends object = object,
->(
-  metadata: FieldMetadata<ExtendedFieldTypes, ExtendedProperties>,
-  callbackFunc: (item: FieldMetadata<ExtendedFieldTypes, ExtendedProperties>) => FieldMetadata<ExtendedFieldTypes, ExtendedProperties>,
-): FieldMetadata<ExtendedFieldTypes, ExtendedProperties>;
+export function mapEachMetadataItem<T extends FieldMetadata<any, any>>(
+  metadata: T[],
+  callbackFunc: (item: T) => T,
+): T[];
+/**
+ * Single-node variant: walks one `FieldMetadata` tree (visiting `children` and `choice`),
+ * applies `callbackFunc` to every node, and returns the transformed root node.
+ * The callback receives a shallow clone, so the original metadata is not changed.
+ */
+export function mapEachMetadataItem<T extends FieldMetadata<any, any>>(
+  metadata: T,
+  callbackFunc: (item: T) => T,
+): T;
 export function mapEachMetadataItem<
   ExtendedFieldTypes extends string = string,
   ExtendedProperties extends object = object,

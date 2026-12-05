@@ -5,8 +5,21 @@ export type FieldMetadata<
   ExtendedFieldTypes extends string = string,
   ExtendedProperties extends object = object,
 > = {
+  /**
+   * The key of this field in the form values. Together with its parents it forms
+   * the field's path: a field named `firstName` inside `person` is stored as
+   * `person.firstName`.
+   */
   name?: string
+  /**
+   * The kind of field, one of the types you declared in `defineMetadata()`
+   * (e.g. 'text', 'checkbox'). It decides which template slot renders the field.
+   */
   type?: ExtendedFieldTypes
+  /**
+   * The full location of the field in the form values (e.g. `person.firstName`).
+   * Filled in automatically by the form; you don't set this yourself.
+   */
   path?: string
   /**
    * The minimal occurrence of a value.
@@ -57,19 +70,75 @@ export type FieldMetadata<
   /**
    * Simple restrictions to the data, these are available in XSD and can be applied easily.
    * For more advance validation use the validation property.
+   *
+   * All restrictions skip empty values (`null`, `undefined`, `''`): an empty field always
+   * passes. Use `minOccurs: 1` to make a field required.
    */
   restriction?: {
+    /**
+     * The value must have at least this many characters.
+     * @example { minLength: 2 } // 'ab' passes, 'a' fails
+     */
     minLength?: number
+    /**
+     * The value must have at most this many characters.
+     * @example { maxLength: 5 } // 'hello' passes, 'hello!' fails
+     */
     maxLength?: number
+    /**
+     * The value must match this regular expression.
+     * @example { pattern: '^[A-Z]{2}\\d{4}$' } // 'AB1234' passes
+     */
     pattern?: string
+    /**
+     * The value must be greater than or equal to this number (value >= min).
+     * @example { minInclusive: 18 } // 18 passes, 17 fails
+     */
     minInclusive?: number
+    /**
+     * The value must be less than or equal to this number (value <= max).
+     * @example { maxInclusive: 100 } // 100 passes, 101 fails
+     */
     maxInclusive?: number
+    /**
+     * The value must be strictly greater than this number (value > min).
+     * @example { minExclusive: 0 } // 1 passes, 0 fails
+     */
     minExclusive?: number
+    /**
+     * The value must be strictly less than this number (value < max).
+     * @example { maxExclusive: 100 } // 99 passes, 100 fails
+     */
     maxExclusive?: number
+    /**
+     * The value must be one of the values in this list.
+     * @example { enumeration: ['red', 'green', 'blue'] }
+     */
     enumeration?: unknown[]
+    /**
+     * The value must have exactly this many characters.
+     * @example { length: 4 } // '1234' passes, '123' and '12345' fail
+     */
     length?: number
+    /**
+     * Restricts the whitespace allowed in the value:
+     * - `'preserve'`: no restriction, any whitespace is allowed.
+     * - `'replace'`: no tabs, newlines, or carriage returns.
+     * - `'collapse'`: additionally no leading, trailing, or consecutive spaces.
+     * @example { whiteSpace: 'collapse' } // 'John Doe' passes, ' John  Doe ' fails
+     */
     whiteSpace?: 'preserve' | 'replace' | 'collapse'
+    /**
+     * The value may have at most this many decimal places.
+     * @example { fractionDigits: 2 } // 1.25 passes, 1.253 fails
+     */
     fractionDigits?: number
+    /**
+     * The value may have at most this many digits in total, counting the digits
+     * before and after the decimal point. The sign, the decimal point itself,
+     * and leading zeros do not count.
+     * @example { totalDigits: 4 } // 12.34 passes, 123.45 fails
+     */
     totalDigits?: number
   }
   /**
@@ -81,6 +150,14 @@ export type FieldMetadata<
    * - label: you can set a ref to make this dynamically update.
    */
   fieldOptions?: Partial<FieldOptions<unknown>>
+  /**
+   * Nested fields rendered inside this field. Use it to group fields together:
+   * the children's values are stored in an object under this field's name.
+   *
+   * @example
+   * { name: 'person', children: [{ name: 'firstName', type: 'text' }] }
+   * // values: { person: { firstName: '...' } }
+   */
   children?: FieldMetadata<ExtendedFieldTypes, ExtendedProperties>[]
   /**
    * Choice is similar to children, with the difference that only one of the items in the array
@@ -318,17 +395,37 @@ export type FieldMetadata<
    * is re-computed every time the value changes. If you don't use it, a change in value will not re-trigger the reactivity of the computed.
    * @returns A transformed FieldMetadata
    */
-  computedProps?: ((
-    thisField: ComputedPropsFieldType<ExtendedFieldTypes, ExtendedProperties>,
-    fieldValue: Ref<unknown>,
-    childFields: Ref<ReadOnlyFieldType<ExtendedFieldTypes, ExtendedProperties>[]>,
-  ) => void)[]
+  computedProps?: ComputedPropsFunction<ExtendedFieldTypes, ExtendedProperties>[]
   /**
    * Normally the computedProps are not re-calculate if a child value changes. If you need this functionality, you can enable this by
    * setting this property to true.
    */
   computeOnChildValueChange?: boolean
 } & ExtendedProperties;
+
+/**
+ * One `computedProps` function. See `FieldMetadata.computedProps`.
+ *
+ * Declared as a method and then extracted on purpose: TypeScript compares method
+ * parameters more loosely than arrow-function parameters. That looseness keeps
+ * metadata trees typed with `GetMetadataType`, whose functions receive narrower
+ * parameters, assignable to a prop declared as plain `FieldMetadata`.
+ *
+ * `fieldValue` is `any` on purpose, not `unknown`: those narrowed trees type it
+ * as e.g. `Ref<string | undefined>`, and a `Ref` is only interchangeable with a
+ * `Ref<any>`, never with a `Ref<unknown>`.
+ */
+export type ComputedPropsFunction<
+  ExtendedFieldTypes extends string = string,
+  ExtendedProperties extends object = object,
+> = {
+  // eslint-disable-next-line ts/method-signature-style -- the method syntax is load-bearing here, see the comment above
+  fn(
+    thisField: ComputedPropsFieldType<ExtendedFieldTypes, ExtendedProperties>,
+    fieldValue: Ref<any>,
+    childFields: Ref<ReadOnlyFieldType<ExtendedFieldTypes, ExtendedProperties>[]>,
+  ): void
+}['fn'];
 
 /** Per-wizard navigation gating. `wizard: true` resolves to `{ allowForwardJump: false, validateOnJump: true }`. */
 export interface WizardConfig {
@@ -348,10 +445,19 @@ export interface WizardConfig {
 
 /** Call-time overrides for a single `gotoStep` call, taking priority over the wizard's own `WizardConfig`. */
 export interface WizardGotoStepOptions {
+  /** Allow this jump to move forward even when the current page is invalid, for this call only. */
   allowForwardJump?: boolean
+  /** Run validation on this forward jump so page errors become visible, for this call only. */
   validateOnJump?: boolean
 }
 
+/**
+ * The field a `computedProps` function receives as its first argument and may change.
+ *
+ * It is the field's own metadata, minus the properties that must stay fixed while
+ * the form is on screen (like `maxOccurs` or `children`). `name`, `path` and
+ * `parent` are always present, but read-only.
+ */
 export type ComputedPropsFieldType<
   ExtendedFieldTypes extends string = string,
   ExtendedProperties extends object = object,
@@ -402,6 +508,11 @@ export type ComputedPropsFieldType<
       parent: FieldMetadata<ExtendedFieldTypes, ExtendedProperties>
     }>;
 
+/**
+ * A read-only view of a field, including its children and choice branches.
+ * This is what a `computedProps` function receives in its `childFields` argument:
+ * it can look at these fields, but not change them.
+ */
 export type ReadOnlyFieldType<
   ExtendedFieldTypes extends string = string,
   ExtendedProperties extends object = object,
@@ -419,8 +530,16 @@ FieldMetadata<ExtendedFieldTypes, ExtendedProperties>,
   choice: ReadOnlyFieldType<ExtendedFieldTypes, ExtendedProperties>[]
 }>;
 
+/**
+ * Gets the `ComputedPropsFieldType` that matches your own `FieldMetadata` type.
+ * Handy for typing a `computedProps` function you write outside the metadata tree.
+ */
 export type ComputedPropsFieldOf<T extends FieldMetadata<any, any>>
   = T extends FieldMetadata<infer FT, infer EP> ? ComputedPropsFieldType<FT, EP> : never;
 
+/**
+ * Gets the `ReadOnlyFieldType` that matches your own `FieldMetadata` type.
+ * Handy for typing the `childFields` argument of a `computedProps` function.
+ */
 export type ReadOnlyFieldOf<T extends FieldMetadata<any, any>>
   = T extends FieldMetadata<infer FT, infer EP> ? ReadOnlyFieldType<FT, EP> : never;

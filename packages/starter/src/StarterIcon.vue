@@ -5,11 +5,15 @@ import { defineComponent, h, inject } from 'vue';
 import { iconOverrideKey } from '@/iconOverride';
 import { registry } from '@/icons';
 
+/** Renders one of the built-in starter icons by name, as an inline SVG in the current text color. */
 export default defineComponent({
   name: 'StarterIcon',
   props: {
+    /** Which icon to show; see `starterIconNames` for all available names. */
     name: { type: String as PropType<StarterIconName>, required: true },
+    /** Width and height in pixels. Defaults to 16. */
     size: { type: Number, default: 16 },
+    /** Line thickness of the icon. Defaults to 2. */
     strokeWidth: { type: Number, default: 2 },
   },
   setup(props) {

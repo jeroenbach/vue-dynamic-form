@@ -423,7 +423,7 @@ The sub-property name can be changed via `DynamicFormSettings.complexTypeValuePr
 
 ### `computedProps`
 
-Type: `((field: ComputedPropsFieldType<FieldMetadata>, value: Ref<unknown>, childFields: Ref<Readonly<FieldMetadata>[]>) => void)[]`
+Type: `((field: ComputedPropsFieldType<FieldMetadata>, value: Ref<any>, childFields: Ref<Readonly<FieldMetadata>[]>) => void)[]`
 
 An array of functions that run inside a Vue `computed()` in the field's component. Use them to change field properties in response to other reactive values.
 
@@ -448,9 +448,9 @@ const fields = [
 ];
 ```
 
-- **`field`** — writable clone of this field's metadata. Write here to change properties reactively.
-- **`value`** — `Ref` to this field's current form value. Read it to subscribe to this field's own value changes.
-- **`childFields`** — `Ref<Readonly<FieldMetadata>[]>` containing the latest computed field of each direct child. The entries are read-only — they reflect the already-computed state after all `computedProps` have run, so mutations here have no effect. Read it to subscribe to changes in children's computed state (e.g. a child becoming `hidden` or `disabled`). For array fields the entries are the computed fields of each rendered occurrence.
+- **`field`** — writable clone of this field's metadata. Write here to change properties reactively. In a tree typed with [`GetMetadataType`](/reference/define-metadata) it keeps your declared field type names and extended properties, so a typo'd `field.type` or an `undefined` write into a required extended property is a compile error.
+- **`value`** — `Ref` to this field's current form value. Read it to subscribe to this field's own value changes. On plain `FieldMetadata` the type is `Ref<any>`; when the metadata is typed with [`GetMetadataType`](/reference/define-metadata), it is the value type declared for this field's `type` (e.g. `Ref<string | undefined>` for a `text: string` mapping). Setting `maxOccurs` widens the type with the array form (`Ref<string | string[] | undefined>`), because the type system cannot see whether the number is above 1; the engine itself only repeats a field when `maxOccurs` is greater than 1, so leave `maxOccurs` unset on single fields to keep the single-value type. The typing follows `type`, not the tree shape: on a node that also has `children` or `choice` the runtime value is the group or branch value, so omit `type` there (the value is then `Ref<unknown>`) or leave `value` unused.
+- **`childFields`** — `Ref<Readonly<FieldMetadata>[]>` containing the latest computed field of each direct child. The entries are read-only — they reflect the already-computed state after all `computedProps` have run, so mutations here have no effect. Read it to subscribe to changes in children's computed state (e.g. a child becoming `hidden` or `disabled`). For array fields the entries are the computed fields of each rendered occurrence. In a tree typed with `GetMetadataType` the entries expose your extended properties as optional.
 
 **Read-only in `computedProps`:** `name`, `path`, `parent`, `children`, `choice`, `attributes`, `fieldOptions`, `maxOccurs`, `computedProps`, `isComplexType`, `computeOnChildValueChange`.
 

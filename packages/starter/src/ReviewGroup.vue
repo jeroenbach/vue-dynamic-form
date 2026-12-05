@@ -2,15 +2,23 @@
 import AppButton from '@/AppButton.vue';
 import StarterIcon from '@/StarterIcon.vue';
 
+/** A card that lists label/value pairs for review, with an edit button. Used by the wizard's summary page. */
 export interface Props {
+  /** Heading of the card. */
   title: string
+  /** The label/value pairs to show, e.g. `[['Name', 'Ada'], ['Email', 'ada@example.com']]`. An empty value renders as "—". */
   rows: [label: string, value: string][]
+  /** Label of the edit button. Defaults to "Edit". */
   editButtonText?: string
+  /** Value of the `data-testid` attribute, for finding the card in tests. */
   dataTestid?: string
 }
 
 const { editButtonText = 'Edit' } = defineProps<Props>();
-defineEmits<{ edit: [] }>();
+defineEmits<{
+  /** Fired when the edit button is clicked, e.g. to jump back to the matching wizard page. */
+  edit: []
+}>();
 </script>
 
 <template>

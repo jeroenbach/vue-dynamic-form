@@ -7,7 +7,7 @@ import type { FieldContext as _FieldContext } from 'vee-validate';
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
 import type { DynamicFormSettings } from '@/types/DynamicFormSettings';
 import type { ReadOnlyFieldType, WizardConfig, WizardGotoStepOptions } from '@/types/FieldMetadata';
-import type { MetadataConfiguration } from '@/types/MetadataConfiguration';
+import type { FieldValueOf, MetadataConfiguration } from '@/types/MetadataConfiguration';
 import { computed, useAttrs } from 'vue';
 import { camelize } from '@/utils/camelize';
 
@@ -31,10 +31,19 @@ export interface DynamicFormConfigurationProps<
   metadataConfiguration: TMetadataConfiguration
 }
 
+/**
+ * A small, read-only field context for slots that wrap other fields (arrays,
+ * choices, wizards). It only exposes what a wrapper needs to display state;
+ * the inner fields manage their own values.
+ */
 export interface LimitedFieldContext<TValue = unknown> {
+  /** The field's current value. */
   value: ComputedRef<TValue>
+  /** All current validation error messages for the field. */
   errors: Ref<string[]>
+  /** The first validation error message, or `undefined` when the field is valid. */
   errorMessage: Ref<string | undefined>
+  /** The field's display label, when one was configured. */
   label?: MaybeRefOrGetter<string | undefined>
 }
 
@@ -46,6 +55,7 @@ export interface LimitedFieldContext<TValue = unknown> {
 export interface Attributes<
   TMetadataConfiguration extends MetadataConfiguration,
 > {
+  /** The field's type, or one of the `default-*` fallbacks when it has no dedicated slot. Decides which slot renders the field. */
   type: TMetadataConfiguration['fieldTypes'][number] | 'default' | 'default-array' | 'default-array-item' | 'default-choice' | 'default-choice-array' | 'default-choice-array-item' | 'default-wizard' | 'default-wizard-page'
   /** The metadata you configured for this field. */
   fieldMetadata: ReadOnlyFieldType<
@@ -91,14 +101,14 @@ export interface ItemAttributes<
    * The extended vee-validate field context from useField.
    * Includes a `hasValue` computed that is true when this field or any descendant has a value.
    */
-  fieldContext: FieldContext<FieldType extends keyof TMetadataConfiguration['valueTypes']
-    ? TMetadataConfiguration['valueTypes'][FieldType]
-    : unknown>
+  fieldContext: FieldContext<FieldValueOf<TMetadataConfiguration['valueTypes'], FieldType>>
 }
 
+/** Slot props for an array wrapper slot (`<type>-array` / `default-array`). */
 export interface ArrayChoiceAttributes<
   TMetadataConfiguration extends MetadataConfiguration,
 > extends Attributes<TMetadataConfiguration> {
+  /** Read-only context of the array as a whole: its items, errors and label. */
   fieldContext: LimitedFieldContext<unknown[]>
 }
 
@@ -110,6 +120,11 @@ export interface ChoiceOccurrence {
   index: number
 }
 
+/**
+ * Slot props for a choice slot (`<type>-choice` / `default-choice` and their
+ * `-choice-array` variants): everything a template needs to show the branches
+ * and let the user pick, add or remove them.
+ */
 export interface ChoiceAttributes<
   TMetadataConfiguration extends MetadataConfiguration,
 > extends ArrayChoiceAttributes<TMetadataConfiguration> {
@@ -165,17 +180,27 @@ export interface ChoiceArrayItemAttributes<
 export interface WizardAttributes<
   TMetadataConfiguration extends MetadataConfiguration,
 > extends Attributes<TMetadataConfiguration> {
+  /** Read-only context of the wizard field as a whole: its value, errors and label. */
   fieldContext: LimitedFieldContext
+  /** Zero-based index of the page currently shown. */
   currentStepIndex: number
+  /** The wizard's pages in order. Use this to render a stepper. */
   pages: ReadOnlyFieldType<TMetadataConfiguration['fieldTypes'][number], TMetadataConfiguration['extendedProperties']>[]
+  /** Total number of pages. */
   pageCount: number
+  /** True when the first page is shown (hide or disable a "previous" button). */
   isFirst: boolean
+  /** True when the last page is shown (show a "submit" instead of "next" button). */
   isLast: boolean
+  /** True while a page is being validated during navigation (e.g. to show a spinner). */
   isValidating: boolean
   /** The wizard's navigation config with defaults applied, so a stepper reflects the resolved mode (e.g. enable forward jumps when `allowForwardJump`) without re-reading `fieldMetadata.wizard` or re-deriving defaults. */
   wizardConfig: Required<WizardConfig>
+  /** Go to the next page. In a linear wizard this validates the current page first and stays put when it is invalid. */
   next: () => Promise<void>
+  /** Go back one page. Never validates. */
   prev: () => void
+  /** Jump to a page by index. Backward jumps always work; forward jumps follow the wizard's config unless `options` overrides it. */
   gotoStep: (index: number, options?: WizardGotoStepOptions) => Promise<void> | void
 }
 
@@ -189,15 +214,23 @@ export interface WizardAttributes<
 export interface WizardPageAttributes<
   TMetadataConfiguration extends MetadataConfiguration,
 > extends Attributes<TMetadataConfiguration> {
+  /** True when this page is the one currently shown. Toggle visibility with `v-show`, not `v-if`. */
   isCurrent: boolean
+  /** Zero-based index of this page within the wizard. */
   pageIndex: number
+  /** Zero-based index of the page currently shown. */
   currentStepIndex: number
+  /** True when this page is the wizard's first page. */
   isFirst: boolean
+  /** True when this page is the wizard's last page. */
   isLast: boolean
   /** The wizard's navigation config with defaults applied (same object as the container slot), so a page can build its own mode-aware controls. */
   wizardConfig: Required<WizardConfig>
+  /** Go to the next page. In a linear wizard this validates the current page first and stays put when it is invalid. */
   next: () => Promise<void>
+  /** Go back one page. Never validates. */
   prev: () => void
+  /** Jump to a page by index. Backward jumps always work; forward jumps follow the wizard's config unless `options` overrides it. */
   gotoStep: (index: number, options?: WizardGotoStepOptions) => Promise<void> | void
 }
 
@@ -210,60 +243,64 @@ type WizardSlotProps = WizardAttributes<TMetadataConfiguration>;
 type WizardPageSlotProps = WizardPageAttributes<TMetadataConfiguration>;
 
 type SlotsFromMetadata = {
-  // Fallback slot for field types that don't have a dedicated slot.
+  /** Fallback slot for field types that don't have a dedicated slot. */
   default: (props: SlotProps) => any
 } & {
-  // Fallback slot for input components that don't have a dedicated slot.
+  /** Fallback slot for input components that don't have a dedicated slot. */
   'default-input': (props: SlotProps) => any
 } & {
-  // Fallback slot for components that are array's but don't have a dedicated slot.
+  /** Fallback slot for components that are array's but don't have a dedicated slot. */
   'default-array': (props: ArrayChoiceSlotProps) => any
 } & {
-  // Fallback slot for components that are array items but don't have a dedicated slot.
-  // Also the final family fallback for repeatable-choice occurrences without any -choice-array-item slot.
+  /**
+   * Fallback slot for components that are array items but don't have a dedicated slot.
+   * Also the final family fallback for repeatable-choice occurrences without any -choice-array-item slot.
+   */
   'default-array-item': (props: SlotProps) => any
 } & {
-  // Fallback slot for components that are single (maxOccurs: 1) choice fields but don't have a dedicated slot.
-  // Also the final family fallback for repeatable choices without any -choice-array slot.
+  /**
+   * Fallback slot for components that are single (maxOccurs: 1) choice fields but don't have a dedicated slot.
+   * Also the final family fallback for repeatable choices without any -choice-array slot.
+   */
   'default-choice': (props: ChoiceSlotProps) => any
 } & {
-  // Fallback slot for components that are repeatable (maxOccurs > 1) choice fields but don't have a dedicated slot.
+  /** Fallback slot for components that are repeatable (maxOccurs > 1) choice fields but don't have a dedicated slot. */
   'default-choice-array': (props: ChoiceSlotProps) => any
 } & {
-  // Fallback slot for components that are repeatable-choice occurrence items but don't have a dedicated slot.
+  /** Fallback slot for components that are repeatable-choice occurrence items but don't have a dedicated slot. */
   'default-choice-array-item': (props: ChoiceArrayItemSlotProps) => any
 } & {
-  // Fallback slot for the wizard container.
+  /** Fallback slot for the wizard container. */
   'default-wizard': (props: WizardSlotProps) => any
 } & {
-  // Fallback slot for a single wizard page.
+  /** Fallback slot for a single wizard page. */
   'default-wizard-page': (props: WizardPageSlotProps) => any
 } & {
-  // One slot per field type defined in the metadata configuration.
+  /** One slot per field type defined in the metadata configuration. */
   [K in TMetadataConfiguration['fieldTypes'][number]]: (props: SlotProps<K>) => any;
 } & {
-  // One input slot per field type (e.g. "text-input") for rendering just the inner control.
+  /** One input slot per field type (e.g. "text-input") for rendering just the inner control. */
   [K in `${TMetadataConfiguration['fieldTypes'][number]}-input`]: (props: SlotProps<K extends `${infer FieldType}-input` ? FieldType : never>) => any;
 } & {
-  // One array slot per field type (e.g. "text-array") for defining how to render the type when it is an array.
+  /** One array slot per field type (e.g. "text-array") for defining how to render the type when it is an array. */
   [K in `${TMetadataConfiguration['fieldTypes'][number]}-array`]: (props: ArrayChoiceSlotProps) => any;
 } & {
-  // One array item slot per field type (e.g. "text-array-item") for defining how to render the type when it is an array item.
+  /** One array item slot per field type (e.g. "text-array-item") for defining how to render the type when it is an array item. */
   [K in `${TMetadataConfiguration['fieldTypes'][number]}-array-item`]: (props: SlotProps<K extends `${infer FieldType}-input` ? FieldType : never>) => any;
 } & {
-  // One choice slot per field type (e.g. "text-choice") for defining how to render the type when it is a single (maxOccurs: 1) choice.
+  /** One choice slot per field type (e.g. "text-choice") for defining how to render the type when it is a single (maxOccurs: 1) choice. */
   [K in `${TMetadataConfiguration['fieldTypes'][number]}-choice`]: (props: ChoiceSlotProps) => any;
 } & {
-  // One choice-array slot per field type (e.g. "text-choice-array") for defining how to render the type when it is a repeatable (maxOccurs > 1) choice.
+  /** One choice-array slot per field type (e.g. "text-choice-array") for defining how to render the type when it is a repeatable (maxOccurs > 1) choice. */
   [K in `${TMetadataConfiguration['fieldTypes'][number]}-choice-array`]: (props: ChoiceSlotProps) => any;
 } & {
-  // One choice-array-item slot per field type (e.g. "text-choice-array-item") for rendering a single occurrence of a repeatable explicit choice branch.
+  /** One choice-array-item slot per field type (e.g. "text-choice-array-item") for rendering a single occurrence of a repeatable explicit choice branch. */
   [K in `${TMetadataConfiguration['fieldTypes'][number]}-choice-array-item`]: (props: ChoiceArrayItemSlotProps<K extends `${infer FieldType}-choice-array-item` ? FieldType : never>) => any;
 } & {
-  // One wizard container slot per field type (e.g. "text-wizard") for rendering the wizard's chrome.
+  /** One wizard container slot per field type (e.g. "text-wizard") for rendering the wizard's chrome. */
   [K in `${TMetadataConfiguration['fieldTypes'][number]}-wizard`]: (props: WizardSlotProps) => any;
 } & {
-  // One wizard page slot per field type (e.g. "text-wizard-page") for rendering a single page's visibility wrapper.
+  /** One wizard page slot per field type (e.g. "text-wizard-page") for rendering a single page's visibility wrapper. */
   [K in `${TMetadataConfiguration['fieldTypes'][number]}-wizard-page`]: (props: WizardPageSlotProps) => any;
 };
 

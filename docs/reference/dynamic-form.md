@@ -223,7 +223,7 @@ When `true`, enables hidden DOM elements that expose render counters for each fi
 
 ### mapEachMetadataItem()
 
-Recursively walks a metadata tree (including `children` and `choice`) and applies a callback to every node, returning the transformed tree. It accepts either a single root node or the full metadata array you pass to `DynamicForm`, and returns the same shape it was given.
+Recursively walks a metadata tree (including `children` and `choice`) and applies a callback to every node, returning the transformed tree. It accepts either a single root node or the full metadata array you pass to `DynamicForm`, and returns the same shape and metadata type it was given, including trees typed with `GetMetadataType`.
 
 The callback receives a shallow clone of each node, so the original metadata stays untouched. This makes it the tool for cross-cutting transforms you want applied to every field without repeating them in each definition. For example, disabling the whole form while it is in view mode:
 

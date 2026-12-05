@@ -21,6 +21,8 @@ const field = {
 
 Write to `field` to change properties. Read from `value` to subscribe to the field's own value. Read from `childFields` to subscribe to changes in children's computed state. All three trigger the computed to re-run whenever their reactive dependencies change.
 
+When the metadata array is typed with `GetMetadataType`, the `value` parameter is typed from the `FieldValueTypes` map you passed to `defineMetadata`: on a `type: 'text'` field it is `Ref<string | undefined>`, so no cast is needed to use it. Setting `maxOccurs` widens the type to include the array form (`Ref<string | string[] | undefined>`), since the field may repeat (the engine repeats it when `maxOccurs` is greater than 1, so leave it unset on single fields). On a node without a `type` the value stays `Ref<unknown>`; that is also the right shape for a node with `children` or `choice`, whose runtime value is the group or branch value rather than a scalar of its own.
+
 To react to a _different_ field's value, call `useFieldValue` in `<script setup>` and close over the resulting `Ref` — do not call it inside the `computedProps` function itself, as `inject()` is not available inside a `computed()` callback.
 
 ## Disabling or Hiding a Field
@@ -162,7 +164,7 @@ const fields: Metadata[] = [
       (field, value) => {
         field.options = optionStore.industry;
         // when industry changes, request teamSize options filtered by the new value
-        emit('loadOptions', 'teamSize', { industry: value.value as string });
+        emit('loadOptions', 'teamSize', { industry: value.value });
       }
     ],
   },

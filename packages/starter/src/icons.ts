@@ -53,6 +53,8 @@ export const registry = {
   sparkles: Sparkles,
 } as const;
 
+/** Name of a built-in starter icon, usable as `iconName` in metadata and as `StarterIcon`'s `name` prop. */
 export type StarterIconName = keyof typeof registry;
 
+/** All built-in icon names, e.g. to offer them as options in a form builder. */
 export const starterIconNames = Object.keys(registry) as StarterIconName[];
